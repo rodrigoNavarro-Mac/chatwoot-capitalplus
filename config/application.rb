@@ -37,6 +37,7 @@ module Chatwoot
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 7.0
+    config.active_support.to_time_preserves_timezone = :zone
     config.rails_i18n.enabled_modules = [:pluralization]
 
     config.eager_load_paths << Rails.root.join('lib')
@@ -75,6 +76,10 @@ module Chatwoot
     # ImageMagick coders), GHSA-v924-7rp8-4mxh and GHSA-3f4q-8x5m-76v8 (FFmpeg/ImageMagick decoders
     # picked from the uploaded extension) until the Rails 8 upgrade.
     config.active_storage.analyzers = [ActiveStorage::Analyzer::ImageAnalyzer::Vips]
+
+    # Compress JSON responses. Sits outside Rack::ETag so ETags and 304s are computed on the uncompressed body.
+    config.middleware.insert_before Rack::ETag, Rack::Deflater,
+                                    if: ->(_env, _status, headers, _body) { headers[Rack::CONTENT_TYPE].to_s.start_with?('application/json') }
 
     # Active Record Encryption configuration
     # Required for MFA/2FA features - skip if not using encryption

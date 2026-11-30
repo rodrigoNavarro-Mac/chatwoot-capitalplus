@@ -29,7 +29,7 @@ class RecordShare < ApplicationRecord
   belongs_to :shared_with, polymorphic: true
   belongs_to :shared_by, class_name: 'User'
 
-  enum access_level: { view: 0, manage: 1 }
+  enum :access_level, { view: 0, manage: 1 }
 
   validates :shareable_type, inclusion: { in: SHAREABLE_TYPES }
   validates :shared_with_type, inclusion: { in: SHARED_WITH_TYPES }

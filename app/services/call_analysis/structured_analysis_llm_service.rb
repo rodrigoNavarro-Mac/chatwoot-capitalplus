@@ -44,9 +44,10 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
 
   # { error: 'model_error' | 'invalid_format' } en fallo, o el hash de campos EXPECTED_KEYS en éxito.
   def generate
-    response = chat.with_params(response_format: { type: 'json_object' })
-                   .with_instructions(system_prompt)
-                   .ask(user_prompt)
+    # RubyLLM 2 quito with_params: json_chat (Llm::BaseAiService) pone el modo JSON segun el protocolo
+    response = json_chat
+               .with_instructions(system_prompt)
+               .ask(user_prompt)
     parse_response(response.content)
   rescue RubyLLM::Error => e
     ChatwootExceptionTracker.new(e, account: account).capture_exception

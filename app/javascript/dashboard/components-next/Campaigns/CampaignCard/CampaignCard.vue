@@ -22,10 +22,6 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  canEdit: {
-    type: Boolean,
-    default: false,
-  },
   canViewMetrics: {
     type: Boolean,
     default: false,
@@ -54,6 +50,10 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  showEdit: {
+    type: Boolean,
+    default: false,
+  },
   showAnalytics: {
     type: Boolean,
     default: false,
@@ -80,6 +80,15 @@ const isActive = computed(() =>
   props.isLiveChatType
     ? props.isEnabled
     : props.status !== STATUS_COMPLETED || isStillSending.value
+);
+
+// A processing campaign is already sending, so edits cannot apply to the run.
+const isEditable = computed(
+  () =>
+    props.isLiveChatType ||
+    (props.showEdit &&
+      props.status !== STATUS_COMPLETED &&
+      props.status !== STATUS_PROCESSING)
 );
 
 const statusTextColor = computed(() => ({
@@ -178,7 +187,7 @@ const inboxIcon = computed(() => {
         @click="emit('analytics')"
       />
       <Button
-        v-if="isLiveChatType || canEdit"
+        v-if="isEditable"
         variant="faded"
         size="sm"
         color="slate"

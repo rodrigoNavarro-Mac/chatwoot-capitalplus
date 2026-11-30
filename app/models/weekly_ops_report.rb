@@ -30,8 +30,8 @@ class WeeklyOpsReport < ApplicationRecord
   belongs_to :inbox
   belongs_to :generated_by, class_name: 'User', optional: true
 
-  enum status: { pending: 'pending', completed: 'completed', failed: 'failed' }
-  enum period_type: { week: 'week', month: 'month', quarter: 'quarter' }
+  enum :status, { pending: 'pending', completed: 'completed', failed: 'failed' }
+  enum :period_type, { week: 'week', month: 'month', quarter: 'quarter' }
 
   validates :period_start, presence: true
   validates :period_end, presence: true

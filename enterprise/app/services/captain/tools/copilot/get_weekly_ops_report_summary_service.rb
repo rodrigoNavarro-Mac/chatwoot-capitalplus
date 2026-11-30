@@ -6,7 +6,10 @@ class Captain::Tools::Copilot::GetWeeklyOpsReportSummaryService < Captain::Tools
   end
 
   description 'Get the executive summary of the latest already-generated Weekly Ops Report for a desarrollo (development)'
-  param :desarrollo, type: :string, desc: 'The desarrollo (development) name', required: true
+  parameters type: 'object', required: %w[desarrollo], additionalProperties: false,
+             properties: {
+               desarrollo: { type: 'string', description: 'The desarrollo (development) name' }
+             }
 
   def execute(desarrollo:)
     inbox_ids = @assistant.account.inboxes.includes(agent_bot_inbox: :agent_bot)

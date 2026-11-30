@@ -60,6 +60,10 @@ module Whatsapp::IncomingMessageServiceHelpers
     Whatsapp::PhoneNumberNormalizationService.new(inbox).normalize_and_find_contact_by_provider(waid, :cloud)
   end
 
+  def phone_number_candidates(phone_number)
+    Whatsapp::PhoneNumberNormalizationService.new(inbox).phone_number_candidates(phone_number)
+  end
+
   def whatsapp_phone_number(identifier)
     identifier = identifier.to_s
     return if identifier.blank?
@@ -104,11 +108,10 @@ module Whatsapp::IncomingMessageServiceHelpers
     Whatsapp::MessageDedupLock.new(messages_data.first[:id]).acquire!
   end
 
-  def apply_failed_status_details(message, status)
-    error = status[:errors]&.first
-    return if error.blank?
-
-    message.external_error = "#{error[:code]}: #{error[:title]}"
-    mark_contact_wa_invalid(message.conversation&.contact) if error[:code].to_i == 131026
+  # external_error ya lo guarda Messages::StatusUpdateService; aqui solo lo propio del fork.
+  def handle_failed_status(message, error)
+    mark_contact_wa_invalid(message.conversation&.contact) if error.present? && error[:code].to_i == 131026
+    # Meta a veces valida el media de forma asincrona; sin esto el CadenceEnrollment quedaba colgado.
+    Cadences::SendFailureHandler.handle_async_message_failure(message, error)
   end
 end

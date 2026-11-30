@@ -13,7 +13,8 @@ import FunnelStageMeter from './components/FunnelStageMeter.vue';
 import ReportMetricCard from './components/ReportMetricCard.vue';
 import ReportBrandingPanel from './components/ReportBrandingPanel.vue';
 import CardAnalysisNote from './components/CardAnalysisNote.vue';
-import BarChart from 'shared/components/charts/BarChart.vue';
+// Fork: Chart.js (no @chatwoot/viz) para poder exportar la grafica a imagen (toBase64Image) en el PDF
+import BarChart from 'shared/components/charts/ChartJsBarChart.vue';
 import LineChart from 'shared/components/charts/LineChart.vue';
 import Spinner from 'shared/components/Spinner.vue';
 import Button from 'dashboard/components-next/button/Button.vue';

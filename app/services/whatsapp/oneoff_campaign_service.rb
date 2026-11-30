@@ -61,11 +61,16 @@ class Whatsapp::OneoffCampaignService
   end
 
   def validate_provider!
-    raise 'WhatsApp Cloud provider required' if channel.provider != 'whatsapp_cloud'
+    raise 'WhatsApp Cloud provider required' unless whatsapp_cloud_channel?
   end
 
   def validate_feature_flag!
-    raise 'WhatsApp campaigns feature not enabled' unless campaign.account.feature_enabled?(:whatsapp_campaign)
+    # Upstream (v4.20) deprecated the `whatsapp_campaign` flag; WhatsApp campaigns now hang off `campaigns`
+    raise 'WhatsApp campaigns feature not enabled' unless campaign.account.feature_enabled?(:campaigns)
+  end
+
+  def whatsapp_cloud_channel?
+    channel.is_a?(Channel::Whatsapp) && channel.provider == 'whatsapp_cloud'
   end
 
   def validate_campaign!
@@ -303,3 +308,7 @@ end
 # envia todos los mensajes de inmediato, sin el delay/ventana horaria de negocio que este
 # servicio ya implementa. Queda pendiente integrar el tracking nuevo (CampaignRecipient)
 # sin perder CSV ni el pacing -- ver memoria del proyecto.
+# Desde v4.20 upstream envia por lotes con cursor (#perform_batch, Campaigns::SendWhatsappBatchJob)
+# y tiene un job de rescate (Campaigns::RecoverWhatsappCampaignsJob). Este servicio no usa ese
+# mecanismo; Enterprise::Campaign#starting_whatsapp_campaign? esta desactivado para que el
+# rescate nunca tome estas campanas.

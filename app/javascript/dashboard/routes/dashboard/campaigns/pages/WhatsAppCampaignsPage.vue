@@ -81,6 +81,7 @@ const handleAnalytics = campaign => {
     <CampaignList
       v-else-if="!hasNoWhatsAppCampaigns"
       :campaigns="WhatsAppCampaigns"
+      show-edit
       @edit="handleEdit"
       @delete="handleDelete"
       @metrics="handleMetrics"

@@ -6,7 +6,10 @@ class Captain::Tools::Copilot::GetSalesFunnelService < Captain::Tools::BaseTool
   end
 
   description 'Get the sales funnel (lead_created to closed_won) status for a desarrollo (development), actual vs target'
-  param :desarrollo, type: :string, desc: 'The desarrollo (development) name. Omit to get all desarrollos.'
+  parameters type: 'object', additionalProperties: false,
+             properties: {
+               desarrollo: { type: 'string', description: 'The desarrollo (development) name. Omit to get all desarrollos.' }
+             }
 
   def execute(desarrollo: nil)
     rows = V2::Reports::SalesFunnelBuilder.new(account: @assistant.account, params: { desarrollo: desarrollo }.compact).build

@@ -54,7 +54,9 @@ describe ConversationMergeAction do
     end
 
     context 'when only the mergee conversation has a cadence enrollment' do
-      before { account.enable_features!(:whatsapp_cadences) }
+      # El flag se activa al crear la cuenta: las conversaciones del grupo externo (let!) se crean antes que
+      # cualquier before de este contexto y ya traen cargada la cuenta con los flags viejos.
+      let!(:account) { create(:account).tap { |created| created.enable_features!(:whatsapp_cadences) } }
 
       let!(:whatsapp_channel) { create(:channel_whatsapp, account: account, validate_provider_config: false, sync_templates: false) }
       let!(:whatsapp_inbox) { whatsapp_channel.inbox }
@@ -70,7 +72,9 @@ describe ConversationMergeAction do
     end
 
     context 'when both conversations already have a cadence enrollment' do
-      before { account.enable_features!(:whatsapp_cadences) }
+      # El flag se activa al crear la cuenta: las conversaciones del grupo externo (let!) se crean antes que
+      # cualquier before de este contexto y ya traen cargada la cuenta con los flags viejos.
+      let!(:account) { create(:account).tap { |created| created.enable_features!(:whatsapp_cadences) } }
 
       let!(:whatsapp_channel) { create(:channel_whatsapp, account: account, validate_provider_config: false, sync_templates: false) }
       let!(:whatsapp_inbox) { whatsapp_channel.inbox }

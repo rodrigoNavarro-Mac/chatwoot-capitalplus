@@ -28,6 +28,10 @@ module Enterprise::PortalPolicy
     custom_role_permits?('knowledge_base_manage') || super
   end
 
+  def remove_locale?
+    custom_role_permits?('knowledge_base_manage') || super
+  end
+
   private
 
   def custom_role_present?

@@ -84,7 +84,7 @@ const options = computed(() => {
 });
 
 // Reexpone la instancia de Chart.js del <Line> interno (vue-chartjs) para que un padre pueda
-// exportarla a imagen (chart.toBase64Image()), mismo patrón que BarChart.vue.
+// exportarla a imagen (chart.toBase64Image()), mismo patrón que ChartJsBarChart.vue.
 const lineRef = ref(null);
 defineExpose({
   chart: computed(() => lineRef.value?.chart),

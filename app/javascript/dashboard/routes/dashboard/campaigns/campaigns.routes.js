@@ -56,29 +56,22 @@ const campaignsRoutes = {
         {
           path: 'whatsapp',
           name: 'campaigns_whatsapp_index',
-          meta: {
-            ...meta,
-            featureFlag: FEATURE_FLAGS.WHATSAPP_CAMPAIGNS,
-          },
+          meta,
           component: WhatsAppCampaignsPage,
-        },
-        {
-          path: 'whatsapp/:campaignId',
-          name: 'campaigns_whatsapp_recipients',
-          meta: {
-            ...meta,
-            featureFlag: FEATURE_FLAGS.WHATSAPP_CAMPAIGNS,
-          },
-          component: WhatsAppCampaignRecipientsPage,
         },
         {
           path: 'whatsapp/:campaignId/analytics',
           name: 'campaigns_whatsapp_analytics',
-          meta: {
-            ...meta,
-            featureFlag: FEATURE_FLAGS.WHATSAPP_CAMPAIGNS,
-          },
+          meta,
           component: WhatsAppCampaignAnalyticsPage,
+        },
+        {
+          // Fork: creamos/editamos con WhatsAppCampaignDialog (CSV, timezone, segmentos, A/B);
+          // no se registra la pagina de formulario de upstream (whatsapp/new, campaigns_whatsapp_edit).
+          path: 'whatsapp/:campaignId',
+          name: 'campaigns_whatsapp_recipients',
+          meta,
+          component: WhatsAppCampaignRecipientsPage,
         },
       ],
     },
