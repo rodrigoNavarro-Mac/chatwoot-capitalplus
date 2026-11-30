@@ -1,6 +1,7 @@
 <script setup>
 import CampaignCard from 'dashboard/components-next/Campaigns/CampaignCard/CampaignCard.vue';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { useCampaignAnalytics } from 'dashboard/composables/useCampaignAnalytics';
 import { useConfig } from 'dashboard/composables/useConfig';
 
 defineProps({
@@ -12,11 +13,16 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  showEdit: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['edit', 'delete', 'metrics', 'analytics']);
 const ANALYTICS_CAMPAIGN_STATUSES = ['processing', 'completed'];
 const { isEnterprise } = useConfig();
+const { canViewAnalytics, showPaywall } = useCampaignAnalytics();
 
 const handleEdit = campaign => emit('edit', campaign);
 const handleDelete = campaign => emit('delete', campaign);
@@ -25,13 +31,6 @@ const handleAnalytics = campaign => emit('analytics', campaign);
 
 const isWhatsAppCampaign = campaign =>
   campaign.inbox?.channel_type === 'Channel::Whatsapp';
-
-const canEditCampaign = campaign => {
-  const isEditable =
-    campaign.campaign_status !== 'completed' &&
-    campaign.campaign_status !== 'processing';
-  return isWhatsAppCampaign(campaign) && isEditable;
-};
 </script>
 
 <template>
@@ -48,10 +47,11 @@ const canEditCampaign = campaign => {
       :scheduled-at="campaign.scheduled_at"
       :remaining="campaign.remaining"
       :is-live-chat-type="isLiveChatType"
-      :can-edit="canEditCampaign(campaign)"
+      :show-edit="showEdit"
       :can-view-metrics="isWhatsAppCampaign(campaign)"
       :show-analytics="
         isEnterprise &&
+        (canViewAnalytics || showPaywall) &&
         campaign.inbox?.channel_type === INBOX_TYPES.WHATSAPP &&
         ANALYTICS_CAMPAIGN_STATUSES.includes(campaign.campaign_status)
       "

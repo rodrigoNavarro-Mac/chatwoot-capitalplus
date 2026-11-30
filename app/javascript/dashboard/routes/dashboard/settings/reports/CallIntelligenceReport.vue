@@ -9,7 +9,7 @@ import ReportHeader from './components/ReportHeader.vue';
 import ReportMetricCard from './components/ReportMetricCard.vue';
 import Spinner from 'shared/components/Spinner.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import BarChart from 'shared/components/charts/BarChart.vue';
+import BarChart from 'shared/components/charts/ChartJsBarChart.vue';
 import LineChart from 'shared/components/charts/LineChart.vue';
 import CallAnalysisDetailModal from './components/CallAnalysisDetailModal.vue';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';

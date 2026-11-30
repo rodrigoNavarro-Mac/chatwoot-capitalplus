@@ -20,12 +20,12 @@ RSpec.describe Captain::Tools::Copilot::GetWeeklyOpsReportSummaryService do
     end
   end
 
-  describe '#parameters' do
+  describe '#parameters_schema' do
     let(:user) { create(:user, :administrator, account: account) }
 
     it 'defines a required desarrollo parameter' do
-      expect(service.parameters.keys).to contain_exactly(:desarrollo)
-      expect(service.parameters[:desarrollo].required).to be true
+      expect(service.parameters_schema.fetch('properties').keys).to contain_exactly('desarrollo')
+      expect(service.parameters_schema.fetch('required')).to eq(['desarrollo'])
     end
   end
 

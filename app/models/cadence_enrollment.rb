@@ -42,7 +42,7 @@ class CadenceEnrollment < ApplicationRecord
   has_many :cadence_events, dependent: :destroy
   has_many :cadence_call_tasks, dependent: :destroy
 
-  enum status: {
+  enum :status, {
     active: 'active',
     waiting_response: 'waiting_response',
     pending_agent_call: 'pending_agent_call',

@@ -58,8 +58,8 @@ class Quote < ApplicationRecord
 
   has_one_attached :pdf
 
-  enum status: { pending: 'pending', completed: 'completed', failed: 'failed' }
-  enum source_type: { deal: 'deal', product: 'product' }
+  enum :status, { pending: 'pending', completed: 'completed', failed: 'failed' }
+  enum :source_type, { deal: 'deal', product: 'product' }
   # `prefix: true` porque si no, `pending?` colisionaría con el `pending` de `status` (son ejes
   # independientes: `status` es si ya se calculó/generó el PDF, `authorization_status` es si el
   # plazo de esta cotización necesita que alguien la apruebe antes de poder descargarse — ver

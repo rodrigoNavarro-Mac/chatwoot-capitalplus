@@ -8,10 +8,13 @@ class Captain::Tools::Copilot::GetLeadDiscardReasonsService < Captain::Tools::Ba
   end
 
   description 'Get the breakdown of discard reasons for leads created within a date range (defaults to the current month)'
-  param :period, type: :string, desc: "Relative period, one of: #{PERIODS.join(', ')}. Takes priority over since/until when given."
-  param :since, type: :string, desc: 'Start date (YYYY-MM-DD), inclusive. Use together with until_date for a custom range.'
-  param :until_date, type: :string, desc: 'End date (YYYY-MM-DD), inclusive. Use together with since for a custom range.'
-  param :desarrollo, type: :string, desc: 'Filter by desarrollo (development) name'
+  parameters type: 'object', additionalProperties: false,
+             properties: {
+               period: { type: 'string', description: "Relative period, one of: #{PERIODS.join(', ')}. Takes priority over since/until when given." },
+               since: { type: 'string', description: 'Start date (YYYY-MM-DD), inclusive. Use together with until_date for a custom range.' },
+               until_date: { type: 'string', description: 'End date (YYYY-MM-DD), inclusive. Use together with since for a custom range.' },
+               desarrollo: { type: 'string', description: 'Filter by desarrollo (development) name' }
+             }
 
   def execute(period: nil, since: nil, until_date: nil, desarrollo: nil)
     return "period must be one of: #{PERIODS.join(', ')}" if period.present? && PERIODS.exclude?(period)

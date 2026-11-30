@@ -36,9 +36,10 @@ class CallAnalysis::TranscriptSpeakerSplitService < Llm::BaseAiService
   attr_reader :call
 
   def fetch_turns
-    response = chat.with_params(response_format: { type: 'json_object' })
-                   .with_instructions(system_prompt)
-                   .ask(call.transcript)
+    # RubyLLM 2 quito with_params: json_chat (Llm::BaseAiService) pone el modo JSON segun el protocolo
+    response = json_chat
+               .with_instructions(system_prompt)
+               .ask(call.transcript)
     parsed = JSON.parse(sanitize_json_response(response.content))
     Array(parsed['turns']).select { |t| t.is_a?(Hash) && t['text'].present? && t['speaker'].in?(%w[agent contact]) }
   end

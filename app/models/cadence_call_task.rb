@@ -28,7 +28,7 @@ class CadenceCallTask < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :completed_by, class_name: 'User', optional: true
 
-  enum status: { pending: 'pending', completed: 'completed', skipped: 'skipped' }
+  enum :status, { pending: 'pending', completed: 'completed', skipped: 'skipped' }
 
   validates :step, presence: true
   validates :cadence_enrollment_id, uniqueness: { scope: :step }

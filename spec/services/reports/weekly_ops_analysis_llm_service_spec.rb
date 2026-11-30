@@ -9,7 +9,9 @@ describe Reports::WeeklyOpsAnalysisLlmService do
   before do
     allow(RubyLLM).to receive(:chat).and_return(mock_chat)
     allow(mock_chat).to receive(:with_temperature).and_return(mock_chat)
-    allow(mock_chat).to receive(:with_params).and_return(mock_chat)
+    allow(mock_chat).to receive(:with_provider_options).and_return(mock_chat)
+    allow(mock_chat).to receive(:with_thinking).and_return(mock_chat)
+    allow(mock_chat).to receive(:add_message).and_return(mock_chat)
     allow(mock_chat).to receive(:with_instructions).and_return(mock_chat)
     allow(mock_chat).to receive(:ask).and_return(mock_response)
   end
@@ -28,7 +30,7 @@ describe Reports::WeeklyOpsAnalysisLlmService do
       it 'requests a JSON object response and splits executive_summary from the per-card analyses' do
         result = described_class.new(account: account, kpis: kpis).generate
 
-        expect(mock_chat).to have_received(:with_params).with(response_format: { type: 'json_object' })
+        expect(mock_chat).to have_received(:with_provider_options).with(satisfy { |options| options.to_s.include?('json_object') })
         expect(result[:executive_summary]).to eq('Resumen ejecutivo de prueba.')
         expect(result[:card_analyses]).to eq('contact_time' => 'Se contesta rapido.', 'cadences' => 'Las cadencias van bien.')
       end

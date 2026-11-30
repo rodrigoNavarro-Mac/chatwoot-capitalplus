@@ -22,11 +22,11 @@ RSpec.describe Captain::Tools::Copilot::GetLeadDiscardReasonsService do
     end
   end
 
-  describe '#parameters' do
+  describe '#parameters_schema' do
     let(:user) { create(:user, :administrator, account: account) }
 
     it 'defines period, since, until_date and desarrollo parameters' do
-      expect(service.parameters.keys).to contain_exactly(:period, :since, :until_date, :desarrollo)
+      expect(service.parameters_schema.fetch('properties').keys).to contain_exactly('period', 'since', 'until_date', 'desarrollo')
     end
   end
 

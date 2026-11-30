@@ -37,7 +37,7 @@ class CampaignMessageDelivery < ApplicationRecord
   belongs_to :contact, optional: true
   belongs_to :message, optional: true
 
-  enum status: { queued: 'queued', sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed' }
+  enum :status, { queued: 'queued', sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed' }
 
   validates :phone_number, presence: true
   validates :audience_type, presence: true

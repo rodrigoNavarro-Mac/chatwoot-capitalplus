@@ -25,7 +25,8 @@ class Reports::WeeklyOpsAnalysisLlmService < Llm::BaseAiService
 
   # { executive_summary: String|nil, card_analyses: { "contact_time" => String, ... } }
   def generate
-    response = chat.with_params(response_format: { type: 'json_object' })
+    # RubyLLM 2 quito with_params: json_chat (Llm::BaseAiService) pone el modo JSON segun el protocolo
+    response = json_chat
                     .with_instructions(system_prompt)
                     .ask(user_prompt)
     parse_response(response.content)

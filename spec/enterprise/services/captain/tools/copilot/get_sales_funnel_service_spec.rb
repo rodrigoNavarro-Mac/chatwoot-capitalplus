@@ -18,11 +18,11 @@ RSpec.describe Captain::Tools::Copilot::GetSalesFunnelService do
     end
   end
 
-  describe '#parameters' do
+  describe '#parameters_schema' do
     let(:user) { create(:user, :administrator, account: account) }
 
     it 'defines a desarrollo parameter' do
-      expect(service.parameters.keys).to contain_exactly(:desarrollo)
+      expect(service.parameters_schema.fetch('properties').keys).to contain_exactly('desarrollo')
     end
   end
 

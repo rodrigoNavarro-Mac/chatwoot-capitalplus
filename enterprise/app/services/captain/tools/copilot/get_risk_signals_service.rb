@@ -9,9 +9,12 @@ class Captain::Tools::Copilot::GetRiskSignalsService < Captain::Tools::BaseTool
   end
 
   description 'Get open risk signals (stalled deals, leads with no contact, unverified appointment no-shows)'
-  param :signal_type, type: :string, desc: "Filter by signal type: #{SIGNAL_TYPES.join(', ')}"
-  param :severity, type: :string, desc: "Filter by severity: #{SEVERITIES.join(', ')}"
-  param :desarrollo, type: :string, desc: 'Filter by desarrollo (development) name'
+  parameters type: 'object', additionalProperties: false,
+             properties: {
+               signal_type: { type: 'string', description: "Filter by signal type: #{SIGNAL_TYPES.join(', ')}" },
+               severity: { type: 'string', description: "Filter by severity: #{SEVERITIES.join(', ')}" },
+               desarrollo: { type: 'string', description: 'Filter by desarrollo (development) name' }
+             }
 
   def execute(signal_type: nil, severity: nil, desarrollo: nil)
     signals = @assistant.account.revenue_risk_signals.open.where(category: 'risk')

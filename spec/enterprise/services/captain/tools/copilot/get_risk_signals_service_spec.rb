@@ -13,11 +13,11 @@ RSpec.describe Captain::Tools::Copilot::GetRiskSignalsService do
     end
   end
 
-  describe '#parameters' do
+  describe '#parameters_schema' do
     let(:user) { create(:user, :administrator, account: account) }
 
     it 'defines signal_type, severity and desarrollo parameters' do
-      expect(service.parameters.keys).to contain_exactly(:signal_type, :severity, :desarrollo)
+      expect(service.parameters_schema.fetch('properties').keys).to contain_exactly('signal_type', 'severity', 'desarrollo')
     end
   end
 

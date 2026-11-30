@@ -265,15 +265,21 @@ watch(
   { immediate: true }
 );
 
-// After inbox is set and templates load, match templateId by name
-watch(templateOptions, options => {
-  if (!props.selectedCampaign?.template_params?.name) return;
-  if (state.templateId) return;
-  const match = options.find(
-    o => o.template?.name === props.selectedCampaign.template_params.name
-  );
-  if (match) state.templateId = match.value;
-});
+// After inbox is set and templates load, match templateId by name.
+// immediate: al abrir "Editar", el inbox ya viene puesto y las opciones ya estan calculadas, asi que sin
+// immediate el watcher nunca se dispara y la plantilla queda sin preseleccionar.
+watch(
+  templateOptions,
+  options => {
+    if (!props.selectedCampaign?.template_params?.name) return;
+    if (state.templateId) return;
+    const match = options.find(
+      o => o.template?.name === props.selectedCampaign.template_params.name
+    );
+    if (match) state.templateId = match.value;
+  },
+  { immediate: true }
+);
 
 const handleCancel = () => emit('cancel');
 
