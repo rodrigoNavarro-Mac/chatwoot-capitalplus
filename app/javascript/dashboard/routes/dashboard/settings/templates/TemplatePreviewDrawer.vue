@@ -122,7 +122,12 @@ defineExpose({ open, close });
           <dt class="text-n-slate-10">
             {{ $t('WHATSAPP_TEMPLATE_MGMT.PREVIEW.INBOXES') }}
           </dt>
-          <dd class="text-n-slate-12">{{ template.inboxNames }}</dd>
+          <dd class="text-n-slate-12">
+            {{
+              template.ownInboxNames ||
+              $t('WHATSAPP_TEMPLATE_MGMT.NO_OWN_INBOX')
+            }}
+          </dd>
         </dl>
       </div>
     </div>

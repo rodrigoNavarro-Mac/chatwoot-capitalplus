@@ -17,6 +17,7 @@
     "FETCH_ERROR": "No se pudieron cargar las plantillas de WhatsApp. Inténtalo de nuevo.",
     "PARTIAL_FETCH_ERROR": "No se pudieron cargar algunas plantillas de WhatsApp. Inténtalo de nuevo.",
     "LAST_SYNC_ATTEMPT": "Último intento de sincronización: {date}",
+    "NO_OWN_INBOX": "Sin bandeja asignada",
     "MORE_INBOXES": "+{n}",
     "STATUSES": {
       "UNSUBMITTED": "No enviado para aprobación de WhatsApp"

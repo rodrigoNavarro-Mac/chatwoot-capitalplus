@@ -1,5 +1,5 @@
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
-import { groupTemplates } from '../templateUtils';
+import { groupTemplates, withOwnInboxes } from '../templateUtils';
 
 const whatsappInbox = ({
   id,
@@ -142,5 +142,41 @@ describe('#groupTemplates', () => {
       '[{"type":"BODY","text":"First body"}]',
       '[{"type":"BODY","text":"Second body"}]',
     ]);
+  });
+});
+
+describe('#withOwnInboxes', () => {
+  const sharedTemplate = name => ({
+    name,
+    inboxes: [
+      { id: 1, name: 'Fuego', template_inbox_assignment_names: [] },
+      {
+        id: 2,
+        name: 'Aspen',
+        template_inbox_assignment_names: ['plantilla_general'],
+      },
+      { id: 3, name: 'Amura' },
+    ],
+  });
+
+  it('keeps only the inboxes whose name is part of the template name', () => {
+    const [template] = withOwnInboxes([sharedTemplate('fuego_masterplan')]);
+
+    expect(template.ownInboxes.map(inbox => inbox.id)).toEqual([1]);
+    expect(template.ownInboxNames).toBe('Fuego');
+    expect(template.inboxes).toHaveLength(3);
+  });
+
+  it('includes inboxes the template was assigned to by hand', () => {
+    const [template] = withOwnInboxes([sharedTemplate('plantilla_general')]);
+
+    expect(template.ownInboxes.map(inbox => inbox.id)).toEqual([2]);
+  });
+
+  it('leaves templates for other developments without an own inbox', () => {
+    const [template] = withOwnInboxes([sharedTemplate('alux_agendacita')]);
+
+    expect(template.ownInboxes).toEqual([]);
+    expect(template.ownInboxNames).toBe('');
   });
 });

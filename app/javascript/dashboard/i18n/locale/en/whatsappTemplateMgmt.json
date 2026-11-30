@@ -17,6 +17,7 @@
     "FETCH_ERROR": "Unable to load WhatsApp templates. Please try again.",
     "PARTIAL_FETCH_ERROR": "Some WhatsApp templates could not be loaded. Please try again.",
     "LAST_SYNC_ATTEMPT": "Last sync attempt on {date}",
+    "NO_OWN_INBOX": "No inbox assigned",
     "MORE_INBOXES": "+{n}",
     "STATUSES": {
       "UNSUBMITTED": "Not submitted for WhatsApp approval"

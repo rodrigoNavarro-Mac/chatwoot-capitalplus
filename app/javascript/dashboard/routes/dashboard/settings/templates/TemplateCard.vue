@@ -73,7 +73,12 @@ const statusLabel = computed(() =>
           <div class="w-px h-3 rounded-lg bg-n-strong" />
           <span>{{ formatTemplateLanguage(template.language) }}</span>
           <div class="w-px h-3 rounded-lg bg-n-strong" />
-          <span class="truncate">{{ template.inboxNames }}</span>
+          <span class="truncate">
+            {{
+              template.ownInboxNames ||
+              $t('WHATSAPP_TEMPLATE_MGMT.NO_OWN_INBOX')
+            }}
+          </span>
         </div>
       </div>
     </div>
