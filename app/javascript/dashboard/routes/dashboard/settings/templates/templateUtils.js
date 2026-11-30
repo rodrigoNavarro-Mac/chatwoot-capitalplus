@@ -1,5 +1,6 @@
 import { TemplateTypeDetector } from 'dashboard/services/TemplateTypeDetector';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { templateMatchesInbox } from 'dashboard/helper/templateInboxMatcher';
 import {
   PLATFORMS,
   TEMPLATE_TYPES,
@@ -86,6 +87,27 @@ export const groupTemplates = templateRecords => {
     first.name.localeCompare(second.name)
   );
 };
+
+// Fork: Meta comparte las plantillas entre todos los numeros de la misma cuenta de WhatsApp Business, asi que
+// `inboxes` lista todas las bandejas de esa cuenta (Fuego, Aspen, Amura...). En el resto del sistema (campanas,
+// selector de plantillas de la conversacion) una plantilla pertenece a una bandeja solo si su nombre contiene el
+// nombre de la bandeja o si un admin se la asigno a mano. `ownInboxes` aplica esa misma regla para filtrar y
+// mostrar; `inboxes` se conserva para el icono del canal y el enlace al administrador de Meta.
+export const belongsToInbox = (template, inbox) =>
+  templateMatchesInbox(template.name, inbox?.name) ||
+  (inbox?.template_inbox_assignment_names || []).includes(template.name);
+
+export const withOwnInboxes = templates =>
+  templates.map(template => {
+    const ownInboxes = template.inboxes.filter(inbox =>
+      belongsToInbox(template, inbox)
+    );
+    return {
+      ...template,
+      ownInboxes,
+      ownInboxNames: ownInboxes.map(inbox => inbox.name).join(', '),
+    };
+  });
 
 export const formatTemplateLabel = value => {
   if (!value) return '—';

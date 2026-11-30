@@ -21,6 +21,7 @@ import {
   formatTemplateLanguage,
   groupTemplates,
   templateTypeKey,
+  withOwnInboxes,
 } from './templateUtils';
 
 const FUZZY_SEARCH_KEYS = [
@@ -28,7 +29,7 @@ const FUZZY_SEARCH_KEYS = [
   'category',
   'language',
   'status',
-  'inboxNames',
+  'ownInboxNames',
   'searchableContent',
 ];
 
@@ -183,7 +184,9 @@ const filteredTemplates = computed(() => {
 
   if (selectedInboxId.value !== 'all') {
     records = records.filter(template =>
-      template.inboxes.some(inbox => String(inbox.id) === selectedInboxId.value)
+      template.ownInboxes.some(
+        inbox => String(inbox.id) === selectedInboxId.value
+      )
     );
   }
 
@@ -270,8 +273,8 @@ const fetchTemplates = async () => {
         nextLastSyncAttempts[value.inboxId] = value.lastSyncAttemptAt;
       });
       lastSyncAttemptsByInboxId.value = nextLastSyncAttempts;
-      templates.value = groupTemplates(
-        [...templateRecordsByInboxId.values()].flat()
+      templates.value = withOwnInboxes(
+        groupTemplates([...templateRecordsByInboxId.values()].flat())
       );
 
       if (
