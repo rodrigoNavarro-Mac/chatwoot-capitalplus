@@ -8,12 +8,15 @@
 class Captain::Developments::SyncService
   pattr_initialize [:development!]
 
+  # Bloquea la fila de la ficha: dos syncs simultáneos (crear la ficha y asignarle asistente encolan
+  # uno cada uno) creaban dos documentos duplicados. with_lock también relee el registro.
   def perform
-    development.reload
-    return remove_document if !development.active? || development.assistant.blank?
+    development.with_lock do
+      next remove_document if !development.active? || development.assistant.blank?
 
-    upsert_document(development.to_knowledge_markdown)
-    mark_synced
+      upsert_document(development.to_knowledge_markdown)
+      mark_synced
+    end
   rescue StandardError => e
     mark_failed(e)
   end
