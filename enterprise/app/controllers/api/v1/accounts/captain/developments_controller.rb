@@ -48,7 +48,8 @@ class Api::V1::Accounts::Captain::DevelopmentsController < Api::V1::Accounts::Ba
 
   def development_params
     permitted = params.require(:development).permit(
-      :assistant_id, :active, :notes, pilot_phone_numbers: [],
+      :assistant_id, :active, :notes,
+      pilot_phone_numbers: [],
       extra_details: [*Captain::Development::EXTRA_DETAIL_FIELDS.keys, { tipologias: Captain::Development::TIPOLOGIA_FIELDS }]
     )
     permitted[:assistant_id] = Current.account.captain_assistants.find(permitted[:assistant_id]).id if permitted[:assistant_id].present?
