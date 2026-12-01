@@ -63,28 +63,8 @@ class AgentBots::InternalFlowHandlerService
   end
 
   def handle_baja_request
-    mark_as_descartado_in_zoho
-    Campaigns::RecipientEligibility.opt_out!(@conversation.account_id, @conversation.contact.phone_number)
-    farewell = @config.dig(:baja, :message).presence ||
-               'Has solicitado darte de baja. No te enviaremos más mensajes. ¡Hasta pronto!'
-    send_bot_message(farewell)
-    @conversation.resolved!
-    Rails.logger.info("[InternalFlow] Conv ##{@conversation.id} — baja request handled, marked Descartado in Zoho")
-  end
-
-  def mark_as_descartado_in_zoho
-    contact = @conversation.contact
-    ext     = contact.additional_attributes&.dig('external')
-    zoho_id     = ext&.dig('zoho_id')
-    zoho_module = ext&.dig('zoho_module')
-    return unless zoho_id.present? && zoho_hook.present?
-
-    client = zoho_module == 'Contacts' ?
-             Crm::Zoho::Api::ContactsClient.new(zoho_hook) :
-             Crm::Zoho::Api::LeadsClient.new(zoho_hook)
-    client.update(zoho_id, { 'Lead_Status' => 'Descartado' })
-  rescue StandardError => e
-    Rails.logger.error("[InternalFlow] Conv ##{@conversation.id} — failed to mark Descartado in Zoho: #{e.message}")
+    farewell = @config.dig(:baja, :message).presence
+    AgentBots::OptOutService.new(@conversation, sender: @agent_bot, farewell: farewell && interpolate(farewell)).perform
   end
 
   # ── Business hours hand-off ────────────────────────────────────────────────
@@ -362,9 +342,8 @@ class AgentBots::InternalFlowHandlerService
 
   def capture_input(key, capture_map = nil)
     value = resolve_capture_value(@message_content_raw, capture_map)
-    @conversation.update!(custom_attributes: @conversation.custom_attributes.merge(key.to_s => value))
-    sync_contact_name(value) if key.to_s == 'nombre'
-    post_lead_note if key.to_s == 'plazo'
+    lead_capture.capture(key.to_s => value)
+    lead_capture.post_lead_note if key.to_s == 'plazo'
   end
 
   def resolve_capture_value(raw, capture_map)
@@ -374,27 +353,8 @@ class AgentBots::InternalFlowHandlerService
     capture_map[raw.strip] || capture_map[raw.strip.downcase] || raw
   end
 
-  def sync_contact_name(nombre)
-    contact = @conversation.contact
-    return if contact.name == nombre
-    contact.update!(name: nombre)
-    Rails.logger.info("[InternalFlow] contact ##{contact.id} name → #{nombre.inspect}")
-  rescue StandardError => e
-    Rails.logger.error("[InternalFlow] contact name update failed: #{e.message}")
-  end
-
-  def post_lead_note
-    attrs  = @conversation.reload.custom_attributes
-    nombre = attrs['nombre'].presence || '—'
-    razon  = attrs['razon_compra'].presence || '—'
-    plazo  = attrs['plazo'].presence || '—'
-
-    content = "📋 *Datos del lead (capturado por bot):*\n• Nombre: #{nombre}\n• Razón de compra: #{razon}\n• Plazo de decisión: #{plazo}"
-    Messages::MessageBuilder.new(nil, @conversation,
-                                 content: content, private: true, message_type: 'outgoing',
-                                 sender_type: 'AgentBot', sender_id: @agent_bot.id).perform
-  rescue StandardError => e
-    Rails.logger.error("[InternalFlow] post_lead_note failed: #{e.message}")
+  def lead_capture
+    @lead_capture ||= AgentBots::LeadCaptureService.new(@conversation, sender: @agent_bot)
   end
 
   def interpolate(text)
@@ -407,59 +367,15 @@ class AgentBots::InternalFlowHandlerService
     @config.dig(:zoho_check, :enabled) == true
   end
 
-  def zoho_hook
-    @zoho_hook ||= Integrations::Hook.find_by(
-      account: @conversation.account,
-      app_id: 'zoho_crm',
-      status: 'enabled'
-    )
+  def zoho_lookup
+    @zoho_lookup ||= AgentBots::ZohoLeadLookupService.new(@conversation)
   end
 
   def fetch_zoho_record
-    return nil unless zoho_hook
-
-    contact = @conversation.contact
-    ext = contact.additional_attributes&.dig('external')
-    zoho_id     = ext&.dig('zoho_id')
-    zoho_module = ext&.dig('zoho_module')
-
-    if zoho_id.present?
-      client = zoho_module == 'Contacts' ?
-               Crm::Zoho::Api::ContactsClient.new(zoho_hook) :
-               Crm::Zoho::Api::LeadsClient.new(zoho_hook)
-      record = client.find(zoho_id)
-      return record if record
-    end
-
-    leads_client    = Crm::Zoho::Api::LeadsClient.new(zoho_hook)
-    contacts_client = Crm::Zoho::Api::ContactsClient.new(zoho_hook)
-
-    leads = leads_client.search(phone: contact.phone_number, email: contact.email)
-    return leads.first if leads.any?
-
-    contact_records = contacts_client.search(phone: contact.phone_number, email: contact.email)
-    contact_records.first
-  rescue StandardError => e
-    Rails.logger.error("[InternalFlow] Zoho fetch error for conv ##{@conversation.id}: #{e.message}")
-    nil
+    zoho_lookup.fetch_record
   end
 
   def enrich_from_zoho(record)
-    return unless record.is_a?(Hash)
-
-    first  = record['First_Name'].to_s.strip
-    last   = record['Last_Name'].to_s.strip
-    nombre = [first, last].reject(&:blank?).join(' ')
-
-    enriched = {}
-    enriched['nombre']      = nombre                  if nombre.present?
-    enriched['email_lead']  = record['Email'].to_s    if record['Email'].present?
-    enriched['mobile_lead'] = record['Mobile'].to_s   if record['Mobile'].present?
-
-    return if enriched.empty?
-
-    @conversation.update!(custom_attributes: @conversation.custom_attributes.merge(enriched))
-    Rails.logger.info("[InternalFlow] enriched from Zoho: #{enriched.keys.inspect}")
-    sync_contact_name(enriched['nombre']) if enriched['nombre'].present?
+    zoho_lookup.enrich(record)
   end
 end

@@ -1,10 +1,11 @@
 class Captain::Conversation::ResponseSchedulerService
   MAX_ATTACHMENT_WAIT_SECONDS = 4
 
-  def initialize(message:)
+  # assistant: por defecto el del inbox; el piloto de desarrollos pasa el de la ficha.
+  def initialize(message:, assistant: nil)
     @message = message
     @conversation = message.conversation
-    @assistant = message.inbox.captain_assistant
+    @assistant = assistant || message.inbox.captain_assistant
   end
 
   def perform

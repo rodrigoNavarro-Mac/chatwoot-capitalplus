@@ -1824,6 +1824,68 @@
         "TITLE": "No Connected Inboxes",
         "SUBTITLE": "Connecting an inbox allows the assistant to handle initial questions from your customers before transferring them to you."
       }
+    },
+    "DEVELOPMENTS": {
+      "TITLE": "Desarrollos",
+      "DESCRIPTION": "La información de cada desarrollo que usa el agente de IA. Los datos base vienen de las variables del bot de flujos; aquí agregas lo que falte.",
+      "ADD": "Agregar desarrollo",
+      "ADD_TITLE": "Crear ficha desde un bot",
+      "ADD_DESCRIPTION": "Elige el bot de flujos del desarrollo. Sus variables serán la base de conocimiento del agente.",
+      "NO_AVAILABLE_BOTS": "Todos los bots de flujos ya tienen ficha.",
+      "EMPTY": "Aún no hay fichas de desarrollo.",
+      "BOT": "Bot",
+      "ASSISTANT": "Asistente",
+      "NO_ASSISTANT": "Sin asistente",
+      "ACTIVE": "Activo",
+      "FAQS": "{count} FAQs",
+      "LAST_SYNC": "Última sincronización: {time}",
+      "EDIT": "Editar",
+      "RESYNC": "Re-sincronizar",
+      "DELETE": "Eliminar",
+      "DELETE_CONFIRM": "¿Eliminar la ficha de {name}? Se borrarán su documento y sus FAQs del agente (el bot no se toca).",
+      "SYNC_STATUS": {
+        "pending": "Sincronizando",
+        "synced": "Sincronizado",
+        "failed": "Error"
+      },
+      "FORM": {
+        "TITLE": "Ficha de {name}",
+        "BOT_DATA": "Datos del bot",
+        "BOT_DATA_HELP": "Se editan en Ajustes → Bots; al guardarlos, el agente se actualiza solo.",
+        "EXTRA": "Información adicional",
+        "TIPOLOGIAS": "Tipologías",
+        "ADD_TIPOLOGIA": "Agregar tipología",
+        "TIPOLOGIA_NOMBRE": "Nombre",
+        "TIPOLOGIA_M2": "m²",
+        "TIPOLOGIA_PRECIO": "Precio",
+        "NOTES": "Notas libres",
+        "NOTES_PLACEHOLDER": "Cualquier dato que el agente deba saber: promociones vigentes, restricciones, preguntas frecuentes…",
+        "PREVIEW": "Así lo lee el agente",
+        "CHARACTERS": "{count} / {max} caracteres",
+        "SAVE": "Guardar",
+        "FIELDS": {
+          "formas_pago": "Formas de pago",
+          "enganche": "Enganche",
+          "creditos_aceptados": "Créditos aceptados",
+          "disponibilidad": "Disponibilidad",
+          "fecha_entrega_detalle": "Fecha de entrega",
+          "brochure_url": "Link del brochure",
+          "maps_url": "Link de Google Maps"
+        },
+        "CANCEL": "Cancelar",
+        "PILOT": "Piloto (teléfonos de prueba)",
+        "PILOT_HELP": "Mientras el inbox siga con su bot de flujos, solo estos teléfonos los atiende el agente de IA; el resto sigue con el flujo. Uno por línea, con o sin lada.",
+        "PILOT_PLACEHOLDER": "+52 55 1234 5678"
+      },
+      "API": {
+        "SAVE_SUCCESS": "Guardado. El agente aprenderá los cambios en aprox. 1 minuto.",
+        "CREATE_SUCCESS": "Ficha creada. El agente aprenderá el desarrollo en aprox. 1 minuto.",
+        "DELETE_SUCCESS": "Ficha eliminada.",
+        "RESYNC_SUCCESS": "Sincronización en curso.",
+        "ERROR": "No se pudo completar la acción. Intenta de nuevo."
+      },
+      "SUMMARY": "Bot: {bot} · {faqs} · {sync}",
+      "PILOT_BADGE": "Piloto: {count} teléfono(s)"
     }
   }
 }

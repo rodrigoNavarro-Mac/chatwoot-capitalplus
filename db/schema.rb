@@ -10,12 +10,12 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_01_110000) do
   # These extensions should be enabled to support this database
+  enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
   enable_extension "pgcrypto"
-  enable_extension "plpgsql"
   enable_extension "vector"
 
   create_table "access_tokens", force: :cascade do |t|
@@ -667,6 +667,26 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
     t.index ["assistant_id", "slug"], name: "index_captain_custom_tools_on_assistant_id_and_slug", unique: true
   end
 
+  create_table "captain_developments", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "agent_bot_id", null: false
+    t.bigint "assistant_id"
+    t.bigint "document_id"
+    t.boolean "active", default: true, null: false
+    t.jsonb "extra_details", default: {}, null: false
+    t.text "notes"
+    t.integer "sync_status", default: 0, null: false
+    t.datetime "last_synced_at"
+    t.text "last_sync_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "pilot_phone_numbers", default: [], null: false, array: true
+    t.index ["account_id"], name: "index_captain_developments_on_account_id"
+    t.index ["agent_bot_id"], name: "index_captain_developments_on_agent_bot_id", unique: true
+    t.index ["assistant_id"], name: "index_captain_developments_on_assistant_id"
+    t.index ["document_id"], name: "index_captain_developments_on_document_id"
+  end
+
   create_table "captain_documents", force: :cascade do |t|
     t.string "name"
     t.text "external_link", null: false
@@ -1027,8 +1047,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
     t.datetime "updated_at", null: false
     t.boolean "hmac_verified", default: false
     t.string "pubsub_token"
-    t.index ["contact_id"], name: "index_contact_inboxes_on_contact_id"
     t.index ["contact_id", "inbox_id"], name: "index_contact_inboxes_on_contact_id_and_inbox_id"
+    t.index ["contact_id"], name: "index_contact_inboxes_on_contact_id"
     t.index ["inbox_id", "source_id"], name: "index_contact_inboxes_on_inbox_id_and_source_id", unique: true
     t.index ["inbox_id"], name: "index_contact_inboxes_on_inbox_id"
     t.index ["pubsub_token"], name: "index_contact_inboxes_on_pubsub_token", unique: true
@@ -1341,7 +1361,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
     t.index ["copilot_tool_call_id"], name: "index_copilot_runs_on_copilot_tool_call_id", unique: true
     t.index ["source_run_id"], name: "index_copilot_runs_on_source_run_id"
     t.index ["status"], name: "index_copilot_runs_awaiting_approval", where: "((status)::text = 'awaiting_approval'::text)"
-    t.index ["status"], name: "index_copilot_runs_claimable", where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))"
+    t.index ["status"], name: "index_copilot_runs_claimable", where: "((status)::text = ANY (ARRAY[('queued'::character varying)::text, ('running'::character varying)::text]))"
     t.index ["user_id"], name: "index_copilot_runs_on_user_id"
   end
 
@@ -1494,8 +1514,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
     t.jsonb "metadata", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["data_import_id", "id"], name: "index_pending_data_import_items", where: "(status = 0)"
     t.index ["chatwoot_record_type", "chatwoot_record_id"], name: "idx_data_import_items_on_record"
+    t.index ["data_import_id", "id"], name: "index_pending_data_import_items", where: "(status = 0)"
     t.index ["data_import_id", "source_object_type", "source_object_id"], name: "idx_data_import_items_on_import_and_source", unique: true
     t.index ["data_import_id"], name: "index_data_import_items_on_data_import_id"
     t.index ["source_provider", "source_object_type", "source_object_id"], name: "idx_data_import_items_on_source"
@@ -2659,6 +2679,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
+  add_foreign_key "captain_developments", "accounts"
+  add_foreign_key "captain_developments", "agent_bots"
+  add_foreign_key "captain_developments", "captain_assistants", column: "assistant_id", on_delete: :nullify
+  add_foreign_key "captain_developments", "captain_documents", column: "document_id", on_delete: :nullify
   add_foreign_key "conversation_monitor_daily_usages", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "conversation_monitors", column: "monitor_id", on_delete: :cascade

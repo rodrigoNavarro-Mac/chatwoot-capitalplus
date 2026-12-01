@@ -196,9 +196,21 @@ class Captain::Assistant < ApplicationRecord
     [
       self.class.resolve_tool_class('faq_lookup').new(self),
       self.class.resolve_tool_class('handoff').new(self),
+      *sales_agent_tools,
       *custom_tools.enabled.map { |custom_tool| custom_tool.tool(self) },
       *mcp_agent_tools.tools
     ]
+  end
+
+  # Tools de ventas (paridad con los bots de flujos) solo para asistentes que atienden un desarrollo.
+  def sales_agent_tools
+    return [] unless sales_assistant?
+
+    %w[save_lead_info register_opt_out].map { |tool_id| self.class.resolve_tool_class(tool_id).new(self) }
+  end
+
+  def sales_assistant?
+    Captain::Development.exists?(assistant_id: id)
   end
 
   def prompt_context

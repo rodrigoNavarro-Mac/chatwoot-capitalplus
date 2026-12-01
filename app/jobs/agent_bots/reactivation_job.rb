@@ -6,6 +6,13 @@ class AgentBots::ReactivationJob < ApplicationJob
   REACTIVATION_WINDOW = (20.hours.ago..23.hours.ago).freeze
 
   def perform
+    reactivate_flow_conversations
+    reactivate_captain_conversations
+  end
+
+  private
+
+  def reactivate_flow_conversations
     bot_map = active_internal_flow_bots
     return if bot_map.empty?
 
@@ -23,7 +30,40 @@ class AgentBots::ReactivationJob < ApplicationJob
     end
   end
 
-  private
+  # Inboxes que pasaron del bot de flujos a Captain: el mensaje de reactivación sigue saliendo de la
+  # config del bot (ligado por su ficha de desarrollo), firmado por el asistente.
+  def reactivate_captain_conversations
+    captain_development_bots.each do |inbox_id, (assistant, agent_bot)|
+      next unless reactivation_enabled?(agent_bot)
+
+      Conversation.pending.where(inbox_id: inbox_id, assignee_id: nil)
+                  .where(last_activity_at: 23.hours.ago..20.hours.ago).find_each do |conversation|
+        next unless captain_is_waiting?(conversation)
+        next if already_reactivated?(conversation)
+
+        send_reactivation(conversation, agent_bot, sender: assistant)
+      rescue StandardError => e
+        Rails.logger.error("[AgentBots::ReactivationJob] captain conversation=#{conversation.id} error=#{e.message}")
+      end
+    end
+  end
+
+  # { inbox_id => [assistant, agent_bot] } de los inboxes atendidos por un asistente con ficha de desarrollo.
+  def captain_development_bots
+    return {} unless defined?(Captain::Development)
+
+    Captain::Development.where(active: true).where.not(assistant_id: nil).includes(:agent_bot, :assistant)
+                        .each_with_object({}) do |development, map|
+      CaptainInbox.where(captain_assistant_id: development.assistant_id).pluck(:inbox_id).each do |inbox_id|
+        map[inbox_id] = [development.assistant, development.agent_bot]
+      end
+    end
+  end
+
+  def captain_is_waiting?(conversation)
+    last_message = conversation.messages.where(private: false).where.not(message_type: :activity).order(:created_at).last
+    last_message&.outgoing? && last_message.sender_type == 'Captain::Assistant'
+  end
 
   # Devuelve { inbox_id => agent_bot } para todos los inboxes con bot internal_flow activo.
   def active_internal_flow_bots
@@ -66,20 +106,19 @@ class AgentBots::ReactivationJob < ApplicationJob
     conversation.custom_attributes['_bot_reactivated_at'].present?
   end
 
-  def send_reactivation(conversation, agent_bot)
+  def send_reactivation(conversation, agent_bot, sender: agent_bot)
     config  = agent_bot.bot_config.with_indifferent_access
     message = config.dig(:reactivation, :message).to_s.strip
     return if message.blank?
 
-    params = {
-      content:      AgentBots::MessageInterpolator.call(message, config: config, conversation: conversation),
-      private:      false,
-      message_type: 'outgoing',
-      sender_type:  'AgentBot',
-      sender_id:    agent_bot.id,
-    }
-
-    Messages::MessageBuilder.new(nil, conversation, params).perform
+    content = AgentBots::MessageInterpolator.call(message, config: config, conversation: conversation)
+    if sender.is_a?(AgentBot)
+      params = { content: content, private: false, message_type: 'outgoing', sender_type: 'AgentBot', sender_id: sender.id }
+      Messages::MessageBuilder.new(nil, conversation, params).perform
+    else
+      conversation.messages.create!(account_id: conversation.account_id, inbox_id: conversation.inbox_id,
+                                    message_type: :outgoing, content: content, sender: sender)
+    end
 
     # Marca para no reactivar dos veces en la misma ventana
     updated_attrs = conversation.custom_attributes.merge(
