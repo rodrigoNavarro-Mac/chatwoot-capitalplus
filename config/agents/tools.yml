@@ -39,3 +39,13 @@
   title: 'Handoff to Human'
   description: 'Hand off the conversation to a human agent'
   icon: 'user-switch'
+
+- id: save_lead_info
+  title: 'Save Lead Info'
+  description: 'Save lead qualification data (name, purchase reason, timeframe, appointment preference)'
+  icon: 'person'
+
+- id: register_opt_out
+  title: 'Register Opt-out'
+  description: 'Mark the lead as not interested, exclude it from campaigns and close the conversation'
+  icon: 'dismiss-circle'

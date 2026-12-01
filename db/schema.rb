@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_01_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -665,6 +665,25 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
     t.jsonb "settings", default: {}, null: false
     t.index ["account_id"], name: "index_captain_custom_tools_on_account_id"
     t.index ["assistant_id", "slug"], name: "index_captain_custom_tools_on_assistant_id_and_slug", unique: true
+  end
+
+  create_table "captain_developments", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "agent_bot_id", null: false
+    t.bigint "assistant_id"
+    t.bigint "document_id"
+    t.boolean "active", default: true, null: false
+    t.jsonb "extra_details", default: {}, null: false
+    t.text "notes"
+    t.integer "sync_status", default: 0, null: false
+    t.datetime "last_synced_at"
+    t.text "last_sync_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_captain_developments_on_account_id"
+    t.index ["agent_bot_id"], name: "index_captain_developments_on_agent_bot_id", unique: true
+    t.index ["assistant_id"], name: "index_captain_developments_on_assistant_id"
+    t.index ["document_id"], name: "index_captain_developments_on_document_id"
   end
 
   create_table "captain_documents", force: :cascade do |t|
@@ -2659,6 +2678,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_16_211055) do
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
+  add_foreign_key "captain_developments", "accounts"
+  add_foreign_key "captain_developments", "agent_bots"
+  add_foreign_key "captain_developments", "captain_assistants", column: "assistant_id", on_delete: :nullify
+  add_foreign_key "captain_developments", "captain_documents", column: "document_id", on_delete: :nullify
   add_foreign_key "conversation_monitor_daily_usages", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "conversation_monitors", column: "monitor_id", on_delete: :cascade

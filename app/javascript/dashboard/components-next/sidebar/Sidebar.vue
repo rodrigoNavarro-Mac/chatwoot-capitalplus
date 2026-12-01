@@ -585,6 +585,14 @@ const menuItems = computed(() => {
           }),
         },
         {
+          name: 'Developments',
+          label: t('SIDEBAR.CAPTAIN_DEVELOPMENTS'),
+          activeOn: ['captain_assistants_developments_index'],
+          to: accountScopedRoute('captain_assistants_index', {
+            navigationPath: 'captain_assistants_developments_index',
+          }),
+        },
+        {
           name: 'Playground',
           label: t('SIDEBAR.CAPTAIN_PLAYGROUND'),
           activeOn: ['captain_assistants_playground_index'],

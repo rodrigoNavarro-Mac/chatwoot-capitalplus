@@ -19,6 +19,7 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
 
     return log_pre_generation_discard if newer_customer_message_arrived?
 
+    enrich_lead_from_zoho_once
     generate_response_with_v2
   rescue ActiveStorage::FileNotFoundError, Faraday::BadRequestError => e
     handle_error(e)
@@ -44,6 +45,19 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
     return if runner_service.response_discarded? || newer_customer_message_arrived?
 
     process_response
+  end
+
+  # Paridad con el `zoho_check` de los bots de flujos: en la primera respuesta de un asistente de
+  # ventas se busca el lead en Zoho para que el agente salude por su nombre. Solo se intenta una vez
+  # por conversación; si falla, el agente pregunta el nombre de forma natural.
+  def enrich_lead_from_zoho_once
+    return if @conversation.custom_attributes['zoho_checked_at'].present?
+    return unless Captain::Development.exists?(assistant_id: @assistant.id)
+
+    AgentBots::ZohoLeadLookupService.new(@conversation).perform
+    @conversation.update!(custom_attributes: @conversation.custom_attributes.merge('zoho_checked_at' => Time.current.iso8601))
+  rescue StandardError => e
+    Rails.logger.error("[CAPTAIN][ResponseBuilderJob] Zoho lookup failed for conversation #{@conversation.id}: #{e.message}")
   end
 
   def v2_runner_service

@@ -2181,6 +2181,64 @@
         "TITLE": "No Connected Inboxes",
         "SUBTITLE": "Connecting an inbox allows the assistant to handle initial questions from your customers before transferring them to you."
       }
+    },
+    "DEVELOPMENTS": {
+      "TITLE": "Developments",
+      "DESCRIPTION": "Information about each development used by the AI agent. Base data comes from the flow bot variables; add anything missing here.",
+      "ADD": "Add development",
+      "ADD_TITLE": "Create sheet from a bot",
+      "ADD_DESCRIPTION": "Pick the development's flow bot. Its variables become the agent's knowledge base.",
+      "NO_AVAILABLE_BOTS": "Every flow bot already has a sheet.",
+      "EMPTY": "There are no development sheets yet.",
+      "BOT": "Bot",
+      "ASSISTANT": "Assistant",
+      "NO_ASSISTANT": "No assistant",
+      "ACTIVE": "Active",
+      "FAQS": "{count} FAQs",
+      "LAST_SYNC": "Last sync: {time}",
+      "EDIT": "Edit",
+      "RESYNC": "Resync",
+      "DELETE": "Delete",
+      "DELETE_CONFIRM": "Delete the sheet for {name}? Its document and FAQs will be removed from the agent (the bot is not touched).",
+      "SYNC_STATUS": {
+        "pending": "Syncing",
+        "synced": "Synced",
+        "failed": "Error"
+      },
+      "FORM": {
+        "TITLE": "{name} sheet",
+        "BOT_DATA": "Bot data",
+        "BOT_DATA_HELP": "Edited in Settings → Bots; the agent updates automatically when saved.",
+        "EXTRA": "Additional information",
+        "TIPOLOGIAS": "Unit types",
+        "ADD_TIPOLOGIA": "Add unit type",
+        "TIPOLOGIA_NOMBRE": "Name",
+        "TIPOLOGIA_M2": "m²",
+        "TIPOLOGIA_PRECIO": "Price",
+        "NOTES": "Free notes",
+        "NOTES_PLACEHOLDER": "Anything the agent should know: current promotions, restrictions, common questions…",
+        "PREVIEW": "What the agent reads",
+        "CHARACTERS": "{count} / {max} characters",
+        "SAVE": "Save",
+        "FIELDS": {
+          "formas_pago": "Payment options",
+          "enganche": "Down payment",
+          "creditos_aceptados": "Accepted mortgages",
+          "disponibilidad": "Availability",
+          "fecha_entrega_detalle": "Delivery date",
+          "brochure_url": "Brochure link",
+          "maps_url": "Google Maps link"
+        },
+        "CANCEL": "Cancel"
+      },
+      "API": {
+        "SAVE_SUCCESS": "Saved. The agent will learn the changes in about 1 minute.",
+        "CREATE_SUCCESS": "Sheet created. The agent will learn the development in about 1 minute.",
+        "DELETE_SUCCESS": "Sheet deleted.",
+        "RESYNC_SUCCESS": "Sync in progress.",
+        "ERROR": "The action could not be completed. Please try again."
+      },
+      "SUMMARY": "Bot: {bot} · {faqs} · {sync}"
     }
   }
 }

@@ -21,6 +21,7 @@ import AssistantGuardrailsIndex from './assistants/guardrails/Index.vue';
 import AssistantGuidelinesIndex from './assistants/guidelines/Index.vue';
 import AssistantScenariosIndex from './assistants/scenarios/Index.vue';
 import DocumentsIndex from './documents/Index.vue';
+import DevelopmentsIndex from './developments/Index.vue';
 import ResponsesIndex from './responses/Index.vue';
 import FaqSuggestionsIndex from './responses/FaqSuggestions.vue';
 import CustomToolsIndex from './tools/Index.vue';
@@ -125,6 +126,12 @@ const assistantRoutes = [
     component: AssistantScenariosIndex,
     name: 'captain_assistants_scenarios_index',
     meta: adminMeta,
+  },
+  {
+    path: frontendURL('accounts/:accountId/captain/:assistantId/developments'),
+    component: DevelopmentsIndex,
+    name: 'captain_assistants_developments_index',
+    meta,
   },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/playground'),

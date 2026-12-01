@@ -126,6 +126,10 @@ Rails.application.routes.draw do
             resources :custom_tools do
               post :test, on: :collection
             end
+            resources :developments do
+              post :resync, on: :member
+              get :available_bots, on: :collection
+            end
             resources :mcp_servers, only: [:index, :show, :create, :update, :destroy] do
               post :discover, on: :collection
               member do

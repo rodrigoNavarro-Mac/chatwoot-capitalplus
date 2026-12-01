@@ -11,6 +11,7 @@ module Enterprise::MessageTemplates::HookExecutionService
     track_captain_eligibility
     return unless conversation.pending?
     return perform_handoff unless inbox.captain_active?
+    return perform_response_window_handoff if response_window_closed_for_sales_assistant?
 
     Captain::Conversation::ResponseSchedulerService.new(message: message).perform
   end
@@ -63,6 +64,28 @@ module Enterprise::MessageTemplates::HookExecutionService
       at: Time.current
     )
     send_out_of_office_message_after_handoff
+  end
+
+  # La ventana de respuesta del asistente (p. ej. solo fuera de horario) solo se evalúa al crear o
+  # reabrir la conversación; upstream deja que Captain siga contestando aunque la ventana se cierre.
+  # Los asistentes de ventas (los que atienden un desarrollo, en reemplazo del bot de flujos) sí pasan
+  # la plática a los asesores en cuanto empieza el horario laboral, igual que hacía el bot.
+  def response_window_closed_for_sales_assistant?
+    assistant = inbox.captain_assistant
+    Captain::Development.exists?(assistant_id: assistant.id) && !assistant.available_now?(conversation)
+  end
+
+  def perform_response_window_handoff
+    Rails.logger.info("Captain response window closed, handing off conversation: #{conversation.id}")
+    conversation.messages.create!(
+      message_type: :outgoing, private: true, account_id: conversation.account.id, inbox_id: conversation.inbox.id,
+      sender: inbox.captain_assistant, content: 'Fuera de la ventana de atención del asistente: pasa a asesores.'
+    )
+    conversation.bot_handoff!
+    Captain::ConversationEvents.handed_off(
+      conversation: conversation, assistant: inbox.captain_assistant,
+      source: Captain::ConversationEvents::Sources::TIME_BASED, reason_category: nil, at: Time.current
+    )
   end
 
   def send_out_of_office_message_after_handoff

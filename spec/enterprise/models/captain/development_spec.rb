@@ -1,0 +1,95 @@
+require 'rails_helper'
+
+RSpec.describe Captain::Development do
+  include ActiveJob::TestHelper
+
+  let(:account) { create(:account) }
+  let(:variables) do
+    {
+      'desarrollo' => 'Fuego', 'ciudad' => 'Av. Huayacán, Cancún', 'precio_desde' => '$1,372,750 MXN',
+      'horario' => 'Te contactamos por WhatsApp en minutos', '_interno' => 'x', 'nueva_llave' => 'Valor nuevo', 'vacia' => ''
+    }
+  end
+  let(:agent_bot) { create(:agent_bot, :internal_flow, account: account, bot_config: { 'variables' => variables }) }
+  let(:development) { create(:captain_development, account: account, agent_bot: agent_bot) }
+
+  describe '#name' do
+    it 'uses the bot desarrollo variable' do
+      expect(development.name).to eq('Fuego')
+    end
+
+    it 'falls back to the bot name' do
+      agent_bot.update!(bot_config: {}, name: 'Bot 777')
+      expect(development.reload.name).to eq('Bot 777')
+    end
+  end
+
+  describe '#bot_variables' do
+    it 'drops internal, excluded and blank variables' do
+      expect(development.bot_variables.keys).to contain_exactly('ciudad', 'precio_desde', 'nueva_llave')
+    end
+  end
+
+  describe '#to_knowledge_markdown' do
+    before do
+      development.update!(
+        extra_details: { 'enganche' => '10%', 'tipologias' => [{ 'nombre' => 'Lote A', 'm2' => '161', 'precio' => '$1.3M' }] },
+        notes: 'Aceptamos Infonavit.'
+      )
+    end
+
+    it 'renders bot variables with readable labels' do
+      markdown = development.to_knowledge_markdown
+
+      expect(markdown).to start_with('# Desarrollo Fuego')
+      expect(markdown).to include('- Precio desde: $1,372,750 MXN', '- Ciudad: Av. Huayacán, Cancún', '- Nueva llave: Valor nuevo')
+    end
+
+    it 'renders extra details, tipologías and notes' do
+      markdown = development.to_knowledge_markdown
+
+      expect(markdown).to include("## Información adicional\n- Enganche: 10%")
+      expect(markdown).to include('- Lote A · 161 m² · $1.3M')
+      expect(markdown).to include("## Notas\nAceptamos Infonavit.")
+      expect(markdown).not_to include('WhatsApp en minutos')
+    end
+
+    it 'is deterministic' do
+      expect(development.to_knowledge_markdown).to eq(described_class.find(development.id).to_knowledge_markdown)
+    end
+  end
+
+  describe 'validations' do
+    it 'rejects unknown extra detail fields' do
+      development.extra_details = { 'inventado' => 'x' }
+      expect(development).not_to be_valid
+    end
+
+    it 'rejects knowledge longer than the markdown document limit' do
+      development.notes = 'a' * (described_class::MAX_KNOWLEDGE_LENGTH + 1)
+      expect(development).not_to be_valid
+    end
+
+    it 'rejects an assistant from another account' do
+      development.assistant = create(:captain_assistant)
+      expect(development).not_to be_valid
+    end
+  end
+
+  describe 'sync enqueueing' do
+    it 'enqueues a sync when created and when knowledge changes' do
+      expect { development }.to have_enqueued_job(Captain::Developments::SyncJob)
+      expect { development.update!(notes: 'Nueva nota') }.to have_enqueued_job(Captain::Developments::SyncJob)
+    end
+
+    it 'enqueues a sync when the bot variables change, but not for other bot config changes' do
+      development
+      clear_enqueued_jobs
+
+      expect { agent_bot.update!(bot_config: agent_bot.bot_config.merge('steps' => { 'a' => {} })) }
+        .not_to have_enqueued_job(Captain::Developments::SyncJob)
+      expect { agent_bot.update!(bot_config: agent_bot.bot_config.merge('variables' => variables.merge('precio_desde' => '$1.5M'))) }
+        .to have_enqueued_job(Captain::Developments::SyncJob)
+    end
+  end
+end
