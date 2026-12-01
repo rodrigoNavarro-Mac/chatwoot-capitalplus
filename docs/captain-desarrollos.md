@@ -47,6 +47,19 @@ usa como base de conocimiento las **variables del mismo bot** más una **ficha d
      - No des asesoría legal, fiscal ni de crédito.
      - Si el precio dice "sujeto a cotización", ofrece que un asesor lo cotice.
 
+## Piloto con pocas personas (sin apagar el flujo)
+1. `rake 'captain:developments:bootstrap[2]'` y asignar el asistente a la ficha (Captain → Desarrollos).
+2. En la ficha, en "Piloto (teléfonos de prueba)", poner los teléfonos que van a probar, uno por línea.
+3. El bot de flujos sigue activo para todos. Solo esos teléfonos los contesta Captain, fuera del horario
+   laboral, en conversaciones `pending` donde no haya contestado un asesor. En horario laboral el flujo
+   hace su handoff normal.
+4. **No** se corre `switch_inbox` durante el piloto, porque ligar el asistente al inbox cambiaría el
+   comportamiento de todas las conversaciones.
+5. Para quitar a alguien del piloto, se borra su teléfono. Para terminar el piloto, se vacía la lista.
+
+Limitaciones del piloto: no se manda la reactivación de 20 a 23 h, y el handoff a mitad de la plática
+(cuando empieza el horario laboral) lo hace el flujo con el siguiente mensaje del cliente.
+
 ## Corte de un inbox
 ```bash
 cdc exec rails bundle exec rake 'captain:developments:bootstrap[2]'   # fichas desde los bots (idempotente)

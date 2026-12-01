@@ -228,6 +228,16 @@ onBeforeUnmount(() => clearTimeout(pollTimer));
               </span>
             </div>
             <span
+              v-if="development.pilot_phone_numbers?.length"
+              class="px-2 py-0.5 text-xs font-medium rounded-md bg-n-amber-3 text-n-amber-11"
+            >
+              {{
+                t('CAPTAIN.DEVELOPMENTS.PILOT_BADGE', {
+                  count: development.pilot_phone_numbers.length,
+                })
+              }}
+            </span>
+            <span
               class="px-2 py-0.5 text-xs font-medium rounded-md"
               :class="SYNC_CLASSES[development.sync_status]"
               :title="development.last_sync_error || ''"

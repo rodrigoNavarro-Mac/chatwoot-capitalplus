@@ -43,6 +43,7 @@ const form = reactive({
     precio: tipologia.precio || '',
   })),
   notes: props.development.notes || '',
+  pilotPhones: (props.development.pilot_phone_numbers || []).join('\n'),
 });
 
 const botVariables = computed(() =>
@@ -105,7 +106,15 @@ const save = () => {
     ({ nombre, m2, precio }) => nombre || m2 || precio
   );
   if (tipologias.length) extraDetails.tipologias = tipologias;
-  emit('save', { extra_details: extraDetails, notes: form.notes });
+  const pilotPhoneNumbers = form.pilotPhones
+    .split(/[\n,]/)
+    .map(phone => phone.trim())
+    .filter(Boolean);
+  emit('save', {
+    extra_details: extraDetails,
+    notes: form.notes,
+    pilot_phone_numbers: pilotPhoneNumbers,
+  });
 };
 </script>
 
@@ -191,6 +200,22 @@ const save = () => {
         :max-length="maxLength"
         auto-height
         min-height="6rem"
+      />
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <h3 class="text-sm font-medium text-n-slate-12">
+        {{ t('CAPTAIN.DEVELOPMENTS.FORM.PILOT') }}
+      </h3>
+      <p class="text-xs text-n-slate-11">
+        {{ t('CAPTAIN.DEVELOPMENTS.FORM.PILOT_HELP') }}
+      </p>
+      <TextArea
+        v-model="form.pilotPhones"
+        :placeholder="t('CAPTAIN.DEVELOPMENTS.FORM.PILOT_PLACEHOLDER')"
+        :max-length="2000"
+        auto-height
+        min-height="4rem"
       />
     </section>
 

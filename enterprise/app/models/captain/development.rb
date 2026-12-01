@@ -58,6 +58,7 @@ class Captain::Development < ApplicationRecord
   validate :assistant_belongs_to_account
   validate :extra_details_shape
   validate :knowledge_within_limit
+  validate :pilot_phone_numbers_format
 
   before_validation :ensure_account_id
   after_commit :enqueue_sync, on: [:create, :update], if: :knowledge_changed?
@@ -80,6 +81,23 @@ class Captain::Development < ApplicationRecord
     sections << markdown_section('Tipologías', tipologia_lines)
     sections << "## Notas\n#{notes.strip}" if notes.present?
     sections.compact.join("\n\n")
+  end
+
+  # Modo piloto: con teléfonos en la lista, el bot de flujos sigue atendiendo a todos y solo esos
+  # contactos los atiende el asistente (ver Captain::Developments::PilotRouter). Sin lista y con el inbox
+  # ya cambiado a Captain (rake captain:switch_inbox), Captain atiende a todos.
+  def pilot_mode?
+    pilot_phone_numbers.any?
+  end
+
+  def pilot_contact?(contact)
+    phone = self.class.comparable_phone(contact&.phone_number)
+    phone.present? && pilot_phone_numbers.any? { |number| self.class.comparable_phone(number) == phone }
+  end
+
+  # Últimos 10 dígitos: iguala +52 55..., 52 1 55..., 55 ... y formatos con guiones o espacios.
+  def self.comparable_phone(number)
+    number.to_s.gsub(/\D/, '').last(10).presence
   end
 
   def enqueue_sync
@@ -131,6 +149,7 @@ class Captain::Development < ApplicationRecord
   def ensure_account_id
     self.account_id ||= agent_bot&.account_id
     self.extra_details = extra_details.to_h.deep_stringify_keys if extra_details.respond_to?(:to_h)
+    self.pilot_phone_numbers = Array(pilot_phone_numbers).map { |number| number.to_s.strip }.compact_blank.uniq
   end
 
   def agent_bot_belongs_to_account
@@ -158,6 +177,11 @@ class Captain::Development < ApplicationRecord
     return false unless tipologias.is_a?(Array)
 
     tipologias.all? { |tipologia| tipologia.is_a?(Hash) && (tipologia.keys.map(&:to_s) - TIPOLOGIA_FIELDS).empty? }
+  end
+
+  def pilot_phone_numbers_format
+    invalid = pilot_phone_numbers.reject { |number| number.gsub(/\D/, '').length >= 10 }
+    errors.add(:pilot_phone_numbers, "inválidos: #{invalid.join(', ')}") if invalid.any?
   end
 
   def knowledge_within_limit

@@ -2229,7 +2229,10 @@
           "brochure_url": "Brochure link",
           "maps_url": "Google Maps link"
         },
-        "CANCEL": "Cancel"
+        "CANCEL": "Cancel",
+        "PILOT": "Pilot (test phones)",
+        "PILOT_HELP": "While the inbox keeps its flow bot, only these phones are answered by the AI agent; everyone else stays on the flow. One per line, with or without country code.",
+        "PILOT_PLACEHOLDER": "+52 55 1234 5678"
       },
       "API": {
         "SAVE_SUCCESS": "Saved. The agent will learn the changes in about 1 minute.",
@@ -2238,7 +2241,8 @@
         "RESYNC_SUCCESS": "Sync in progress.",
         "ERROR": "The action could not be completed. Please try again."
       },
-      "SUMMARY": "Bot: {bot} · {faqs} · {sync}"
+      "SUMMARY": "Bot: {bot} · {faqs} · {sync}",
+      "PILOT_BADGE": "Pilot: {count} phone(s)"
     }
   }
 }

@@ -9,6 +9,7 @@ json.active development.active
 json.bot_variables development.bot_variables
 json.extra_details development.extra_details
 json.notes development.notes
+json.pilot_phone_numbers development.pilot_phone_numbers
 json.sync_status development.sync_status
 json.last_synced_at development.last_synced_at&.to_i
 json.last_sync_error development.last_sync_error

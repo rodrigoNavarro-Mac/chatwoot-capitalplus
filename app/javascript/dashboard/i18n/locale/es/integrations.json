@@ -1872,7 +1872,10 @@
           "brochure_url": "Link del brochure",
           "maps_url": "Link de Google Maps"
         },
-        "CANCEL": "Cancelar"
+        "CANCEL": "Cancelar",
+        "PILOT": "Piloto (teléfonos de prueba)",
+        "PILOT_HELP": "Mientras el inbox siga con su bot de flujos, solo estos teléfonos los atiende el agente de IA; el resto sigue con el flujo. Uno por línea, con o sin lada.",
+        "PILOT_PLACEHOLDER": "+52 55 1234 5678"
       },
       "API": {
         "SAVE_SUCCESS": "Guardado. El agente aprenderá los cambios en aprox. 1 minuto.",
@@ -1881,7 +1884,8 @@
         "RESYNC_SUCCESS": "Sincronización en curso.",
         "ERROR": "No se pudo completar la acción. Intenta de nuevo."
       },
-      "SUMMARY": "Bot: {bot} · {faqs} · {sync}"
+      "SUMMARY": "Bot: {bot} · {faqs} · {sync}",
+      "PILOT_BADGE": "Piloto: {count} teléfono(s)"
     }
   }
 }
