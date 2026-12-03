@@ -65,6 +65,7 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
 
   def parse_response(content)
     parsed = JSON.parse(sanitize_json_response(content))
+    fill_missing_role!(parsed)
     validate!(parsed)
     parsed.slice(*EXPECTED_KEYS).merge('objections' => sanitize_objections(parsed['objections']), 'risks' => sanitize_risks(parsed['risks']))
   rescue JSON::ParserError => e
@@ -85,6 +86,16 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
     missing = required.select { |key| parsed[key].blank? }
     raise InvalidClassificationError, "faltan claves: #{missing.join(', ')}" if missing.any?
     raise InvalidClassificationError, "role inválido: #{parsed['role']}" unless CallAnalysis::ROLES.include?(parsed['role'])
+  end
+
+  # En prod (2026-12-03) el modelo a veces deja "role" vacío y eso tiraba el análisis entero. El rol
+  # es un hecho de calendario/persona (ver RoleHintResolver), así que sin respuesta del modelo se
+  # usa la pista, o setter (la gran mayoría de las llamadas), y se deja constancia.
+  def fill_missing_role!(parsed)
+    return if parsed['role'].present?
+
+    parsed['role'] = role_hint.presence_in(CallAnalysis::ROLES) || 'setter'
+    parsed['role_confidence_note'] = "Rol no indicado por el modelo; se usó #{role_hint ? 'la pista de rol' : 'setter por defecto'}."
   end
 
   def sanitize_objections(objections)
