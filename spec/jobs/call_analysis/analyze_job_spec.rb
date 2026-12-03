@@ -89,7 +89,8 @@ RSpec.describe CallAnalysis::AnalyzeJob, type: :job do
     before do
       create(:integrations_hook, account: account, app_id: 'aircall', status: 'enabled',
                                  settings: { webhook_secret: 'x', api_id: 'my-api-id', api_token: 'my-api-token' })
-      call.update!(transcript_segments: [{ speaker: 'Agent', start_seconds: 0, text: 'Hola, te llamo del desarrollo Fuego, ¿tienes un minuto?' }])
+      call.update!(transcript_segments: [{ speaker: 'Agent', start_seconds: 0, text: 'Hola, te llamo de Fuego por tu solicitud.' },
+                                         { speaker: 'Contact', start_seconds: 4, text: 'Sí, claro, cuéntame de los lotes.' }])
       stub_request(:get, 'https://api.aircall.io/v1/calls/999')
         .to_return(status: 200, body: { call: { 'id' => 999, 'recording' => recording_url } }.to_json,
                    headers: { 'Content-Type' => 'application/json' })

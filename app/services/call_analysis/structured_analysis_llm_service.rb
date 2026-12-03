@@ -8,7 +8,10 @@
 # cualitativos por etapa del scorecard — el total lo calcula CallAnalysis::ScorecardCalculator,
 # para poder re-ponderar sin volver a llamar al modelo.
 class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
-  PROMPT_VERSION = 'v2'.freeze
+  PROMPT_VERSION = 'v3'.freeze
+  # Clasificación/extracción, no redacción: temperatura baja para que la misma llamada dé el mismo
+  # resultado (Llm::Models.temperature_for la descarta en modelos que no la aceptan).
+  ANALYSIS_TEMPERATURE = 0.2
 
   QUALIFICATION_KEYS = %w[
     intencion_vivir_invertir necesidad_concreta requisito_indispensable presupuesto
@@ -33,8 +36,10 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
     contactability risks presentation_quality scorecard_stages questions_llm_adjusted
   ].freeze
 
+  # CALL_ANALYSIS_LLM_MODEL permite subir a un modelo más capaz solo para este análisis (ej.
+  # gpt-6-sol) sin cambiar el modelo de Captain de toda la instalación.
   def initialize(account:, call:, project_name:, role_hint:, metrics:)
-    super()
+    super(fallback_model: ENV['CALL_ANALYSIS_LLM_MODEL'].presence)
     @account = account
     @call = call
     @project_name = project_name
@@ -45,7 +50,7 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
   # { error: 'model_error' | 'invalid_format' } en fallo, o el hash de campos EXPECTED_KEYS en éxito.
   def generate
     # RubyLLM 2 quito with_params: json_chat (Llm::BaseAiService) pone el modo JSON segun el protocolo
-    response = json_chat
+    response = json_chat(temperature: ANALYSIS_TEMPERATURE)
                .with_instructions(system_prompt)
                .ask(user_prompt)
     parse_response(response.content)
@@ -106,7 +111,7 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
       - "setter": desde el primer contacto hasta que la cita realmente sucede.
       - "asesor": desde que la reunión/cita ya se realizó, hasta cierre o resolución.
       Se te da una pista de rol (role_hint) calculada por fecha de la llamada vs. si ya hubo una
-      cita realizada — CONFÍRMALA o CONTRADÍCELA citando evidencia textual. Si la contradices,
+      cita realizada, o por el rol habitual del agente que llamó — CONFÍRMALA o CONTRADÍCELA citando evidencia textual. Si la contradices,
       tu campo "confidence" debe bajar a "low" o "medium" y "role_confidence_note" debe explicar
       por qué.
 
@@ -157,11 +162,15 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
       "prioritized_relevant_attributes": true|false, "avoided_full_datasheet_dump": true|false,
       "notes": "string corto"}.
 
-      SCORECARD — "scorecard_stages": un objeto con sub-score 0-100 y evidencia por cada etapa
-      aplicable SEGÚN EL ROL FINAL que reportaste (usa exactamente estos nombres de etapa, nunca
-      inventes otros): #{stage_keys_hint}
-      Formato por etapa: {"score": 0-100, "evidence": "string corto"}. NO calcules ni incluyas un
-      total ponderado — eso se calcula fuera de tu respuesta.
+      SCORECARD — "scorecard_stages": un objeto con TODAS las etapas del ROL FINAL que reportaste
+      (usa exactamente estos nombres de etapa, nunca inventes otros): #{stage_keys_hint}
+      Formato por etapa: {"score": 0-100 | null, "evidence": "string corto"}.
+      - "score": null cuando la etapa NO APLICA a esta llamada por su tipo o momento (ej. el lead
+        pide que le marquen después y cuelga: "califica"/"conecta" no aplican; una confirmación de
+        cita no evalúa "descubre"). En "evidence" di por qué no aplica.
+      - "score": 0 SOLO cuando la etapa sí aplicaba y el agente no la hizo. Nunca uses 0 para "no
+        aplica" — eso castiga al agente por algo que no le tocaba.
+      NO calcules ni incluyas un total ponderado — eso se calcula fuera de tu respuesta.
 
       CONFIANZA — "confidence" en low/medium/high + "confidence_reason" (string corto). Usa "low"
       cuando la transcripción sea ambigua, falte contexto, o contradigas el role_hint sin evidencia

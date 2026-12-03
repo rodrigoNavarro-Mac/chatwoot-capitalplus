@@ -12,8 +12,12 @@
 class Voice::ConversationMetricsCalculator
   OPEN_QUESTION_WORDS = %w[qué como cómo cuando cuándo donde dónde
                            por cual cuál quien quién cuanto cuánto cuanta cuánta].freeze
-  CTA_KEYWORDS = ['te agendo', 'te mando', 'te comparto', 'te envío', 'firmamos', 'apartamos',
-                  'agendamos', 'reservamos', 'confirmamos la cita', 'te paso'].freeze
+  # Sin acentos: se compara contra el texto transliterado. Ampliada 2026-12-03 — la lista original
+  # no detectaba llamadas que sí cerraban visita ("te voy a compartir la ubicación", "confirmar tu
+  # visita para el domingo").
+  CTA_KEYWORDS = ['te agendo', 'agendamos', 'agendar', 'te espero', 'nos vemos el', 'confirmamos la cita', 'confirmo tu',
+                  'confirmar tu visita', 'te mando', 'te comparto', 'te envio', 'te paso', 'te voy a compartir',
+                  'te voy a enviar', 'te voy a mandar', 'firmamos', 'apartamos', 'apartar', 'separar tu', 'reservamos'].freeze
 
   def initialize(segments:)
     @segments = normalize(segments)
@@ -124,7 +128,7 @@ class Voice::ConversationMetricsCalculator
 
   def cta_used?
     relevant_segments = role_hints_available? ? segments.select { |s| agent?(s) } : segments
-    full_text = relevant_segments.map { |s| s[:text].downcase }.join(' ')
+    full_text = I18n.transliterate(relevant_segments.pluck(:text).join(' ')).downcase
     CTA_KEYWORDS.any? { |keyword| full_text.include?(keyword) }
   end
 end
