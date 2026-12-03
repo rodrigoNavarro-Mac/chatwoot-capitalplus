@@ -13,6 +13,7 @@ json.llm_model @call_analysis.llm_model
 json.role @call_analysis.role
 json.conversation_type @call_analysis.conversation_type
 json.confidence @call_analysis.confidence
+json.conversation_status @call_analysis.conversation_status
 json.outcome_type @call_analysis.outcome_type
 json.outcome_at @call_analysis.outcome_at
 json.intent_level @call_analysis.intent_level

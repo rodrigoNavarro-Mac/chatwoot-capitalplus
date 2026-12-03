@@ -34,4 +34,16 @@ describe CallAnalysis::ZohoNoteBuilder do
       expect(builder.content).to include('Score: 0.0/100')
     end
   end
+
+  context 'when the call had no real conversation' do
+    it 'writes a short contactability note instead of the analysis summary' do
+      analysis = create(:call_analysis, conversation_status: 'voicemail', confidence: 'low', role: nil, conversation_type: nil,
+                                        outcome_type: 'sin_avance', scorecard: {})
+      builder = described_class.new(analysis)
+
+      expect(builder.title).to start_with('Intento de contacto sin conversación')
+      expect(builder.content).to start_with('Llamada sin conversación: buzón de voz / contestadora')
+      expect(builder.content).not_to include('Score')
+    end
+  end
 end

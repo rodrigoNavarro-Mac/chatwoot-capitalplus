@@ -89,6 +89,8 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
   def analyze!(record, call)
     metrics = Voice::ConversationMetricsCalculator.new(segments: call.transcript_segments).calculate
     role_hint = CallAnalysis::RoleHintResolver.new(call: call).resolve
+    no_conversation = CallAnalysis::ConversationGate.new(segments: call.transcript_segments).reason
+    return persist_no_conversation!(record, metrics, role_hint, no_conversation) if no_conversation
 
     service = CallAnalysis::StructuredAnalysisLlmService.new(
       account: call.account, call: call, project_name: call.inbox.name, role_hint: role_hint, metrics: metrics
@@ -98,6 +100,21 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
     return fail_with!(record, result[:error]) if result[:error]
 
     persist_result!(record, metrics, result, service.model)
+  end
+
+  # Buzón / recado sin respuesta / llamada de unas palabras: queda como contactabilidad, sin LLM ni
+  # scorecard. confidence 'low' a propósito: todos los reportes existentes (CallAnalysisAgentBuilder,
+  # WeeklyOpsReportCallsMetrics, nota de Zoho) ya tratan 'low' como "no hubo conversación real".
+  def persist_no_conversation!(record, metrics, role_hint, reason)
+    record.update!(
+      status: 'completed', analyzed_at: Time.current, conversation_status: reason, role: role_hint,
+      conversation_type: nil, confidence: 'low', outcome_type: 'sin_avance', outcome_at: nil, intent_level: nil,
+      error_step: nil, error_message: nil, qualification_map: {}, objections: [], risks: [],
+      evidence: { 'contactability' => { 'issue' => true, 'notes' => reason } }, metrics: metrics, scorecard: {},
+      llm_raw_response: {}, llm_model: nil, prompt_version: CallAnalysis::StructuredAnalysisLlmService::PROMPT_VERSION,
+      scorecard_config_version: CallAnalysis::ScorecardConfig::VERSION
+    )
+    CallAnalysis::PublishZohoNoteJob.perform_later(record.id) if record.should_publish_zoho_note?
   end
 
   def persist_result!(record, metrics, result, llm_model)
@@ -110,6 +127,7 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
     {
       status: 'completed',
       analyzed_at: Time.current,
+      conversation_status: 'real',
       role: result['role'],
       conversation_type: result['conversation_type'],
       confidence: result['confidence'],

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_01_110000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_03_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -475,6 +475,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_110000) do
     t.string "zoho_deal_stage"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "conversation_status"
     t.index ["account_id", "agent_id", "analyzed_at"], name: "index_call_analyses_on_account_id_and_agent_id_and_analyzed_at"
     t.index ["account_id", "inbox_id", "analyzed_at"], name: "index_call_analyses_on_account_id_and_inbox_id_and_analyzed_at"
     t.index ["account_id", "role", "conversation_type"], name: "idx_on_account_id_role_conversation_type_7c172e6256"

@@ -21,7 +21,7 @@ describe Crm::Aircall::DiarizedTranscriptionService do
   end
 
   before do
-    create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'sk-test')
+    InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_API_KEY').update!(value: 'sk-test')
     allow(OpenAI::Client).to receive(:new).and_return(client)
     allow(audio).to receive(:transcribe).and_return({ 'segments' => segments })
     allow(CallAnalysis::SpeakerRoleIdentifierService).to receive(:new).and_return(identifier)

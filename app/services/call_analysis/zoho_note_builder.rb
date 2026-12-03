@@ -10,11 +10,21 @@ class CallAnalysis::ZohoNoteBuilder
     @call = call_analysis.call
   end
 
+  NO_CONVERSATION_LABELS = {
+    'voicemail' => 'buzón de voz / contestadora',
+    'one_sided' => 'el contacto no respondió (solo habló el agente)',
+    'too_short' => 'llamada demasiado corta para analizar'
+  }.freeze
+
   def title
+    return "Intento de contacto sin conversación — #{call.started_at&.to_date}" if analysis.no_conversation?
+
     "Análisis de llamada — #{analysis.role}/#{analysis.conversation_type} — #{call.started_at&.to_date}"
   end
 
   def content
+    return no_conversation_content if analysis.no_conversation?
+
     [
       confidence_caveat_line,
       header_line,
@@ -30,6 +40,14 @@ class CallAnalysis::ZohoNoteBuilder
   private
 
   attr_reader :analysis, :call
+
+  def no_conversation_content
+    [
+      "Llamada sin conversación: #{NO_CONVERSATION_LABELS.fetch(analysis.conversation_status, analysis.conversation_status)}",
+      "#{call.started_at&.strftime('%d/%m/%Y %H:%M')} · #{call.duration_seconds.to_i} s",
+      conversation_link_line
+    ].compact.join("\n")
+  end
 
   # Un buzón de voz o llamada sin respuesta también cuenta como contactabilidad, pero no es un
   # análisis de conversación real — esta línea deja claro que el resto de la nota (rol, score,
