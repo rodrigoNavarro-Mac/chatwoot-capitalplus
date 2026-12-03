@@ -39,6 +39,24 @@ class CallAnalysesAPI extends ApiClient {
   retry(id) {
     return axios.post(`${this.url}/${id}/retry`);
   }
+
+  saveReview(id, review) {
+    return axios.put(`${this.url}/${id}/review`, { review });
+  }
+
+  getCalibration({ since, until, agentId } = {}) {
+    return axios.get(`${this.url}/calibration`, {
+      params: { since, until, agent_id: agentId },
+    });
+  }
+
+  getCoaching({ agentId, since, until }) {
+    return axios.post(`${this.url}/coaching`, {
+      agent_id: agentId,
+      since,
+      until,
+    });
+  }
 }
 
 export default new CallAnalysesAPI();

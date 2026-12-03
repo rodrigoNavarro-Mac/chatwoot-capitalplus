@@ -14,6 +14,7 @@ json.payload do
     json.role analysis.role
     json.conversation_type analysis.conversation_type
     json.confidence analysis.confidence
+    json.conversation_status analysis.conversation_status
     json.outcome_type analysis.outcome_type
     json.total_score analysis.total_score
     json.score_reading analysis.score_reading

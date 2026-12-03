@@ -171,7 +171,10 @@ Rails.application.routes.draw do
           resources :assignable_agents, only: [:index]
           resources :call_analyses, only: [:index, :show] do
             post :retry, on: :member
+            put :review, on: :member
             get :recent, on: :collection
+            get :calibration, on: :collection
+            post :coaching, on: :collection
           end
           resource :audit_logs, only: [:show]
           resources :callbacks, only: [] do

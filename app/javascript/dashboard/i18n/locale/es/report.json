@@ -870,7 +870,8 @@
     "CONFIDENCE": "Confianza",
     "OPEN_CONVERSATION": "Abrir conversación",
     "SCORECARD": {
-      "TOTAL": "Score total"
+      "TOTAL": "Score total",
+      "NO_READING": "Sin lectura (aplican muy pocas etapas)"
     },
     "QUALIFICATION_MAP": "Mapa de calificación",
     "OBJECTIONS": "Objeciones",
@@ -882,6 +883,30 @@
     "TRANSCRIPT_ESTIMATED_SPLIT": "Esta cuenta no tiene licencia de Aircall AI y sus grabaciones son mono, así que las etiquetas de hablante de abajo son una adivinanza de IA a partir del texto plano — no es diarización real de audio.",
     "ERRORS": {
       "FETCH": "No se pudo obtener el análisis de la llamada"
+    },
+    "NOT_APPLICABLE": "No aplica",
+    "NO_CONVERSATION": {
+      "VOICEMAIL": "Sin conversación: la llamada cayó en buzón de voz. Se registra como intento de contacto, sin score.",
+      "ONE_SIDED": "Sin conversación: solo habló el agente (dejó recado sin respuesta). Se registra como intento de contacto, sin score.",
+      "TOO_SHORT": "Sin conversación: la llamada fue demasiado corta para analizarla. Se registra como intento de contacto, sin score."
+    },
+    "REVIEW": {
+      "TITLE": "Revisión humana",
+      "REVIEWED": "✓ revisada",
+      "DESCRIPTION": "Corrige lo que la IA haya clasificado mal. No cambia el análisis; sirve para medir qué tanto coincide la IA con el criterio del equipo.",
+      "LAST_REVIEW": "Última revisión de {name} el {date}",
+      "AI_SAID": "la IA dijo",
+      "STAGES_HINT": "Score por etapa (0-100). Déjalo vacío si la etapa no aplica a esta llamada.",
+      "NOTES": "Notas",
+      "SAVE": "Guardar revisión",
+      "SAVED": "Revisión guardada",
+      "ERROR": "No se pudo guardar la revisión",
+      "FIELDS": {
+        "ROLE": "Rol",
+        "CONVERSATION_TYPE": "Tipo de conversación",
+        "OUTCOME_TYPE": "Resultado",
+        "INTENT_LEVEL": "Intención"
+      }
     }
   },
   "CALL_INTELLIGENCE_REPORTS": {
@@ -981,6 +1006,31 @@
       "FETCH_QUEUE": "No se pudo obtener la cola de revisión",
       "FETCH_RECENT": "No se pudo obtener las llamadas recientes",
       "EXPORT": "No se pudo exportar las llamadas"
+    },
+    "COACHING": {
+      "BUTTON": "Coaching",
+      "TITLE": "Coaching — {name}",
+      "LOADING": "Analizando las llamadas del periodo…",
+      "BASED_ON": "Basado en {count} conversaciones reales del periodo seleccionado.",
+      "FOCUS": "Prioridad para la próxima semana",
+      "STRENGTHS": "Fortalezas",
+      "IMPROVEMENTS": "Qué mejorar",
+      "ERRORS": {
+        "NOT_ENOUGH_CALLS": "No hay suficientes conversaciones reales (mínimo 3, sin contar buzones) en este periodo para dar un coaching útil.",
+        "MODEL_ERROR": "No se pudo generar el resumen de coaching. Intenta de nuevo en unos minutos."
+      }
+    },
+    "CALIBRATION": {
+      "TITLE": "IA vs revisión humana",
+      "DESCRIPTION": "Qué tanto coincide la IA con las revisiones que guarda el equipo en el detalle de cada llamada. Sirve para decidir si ajustar el prompt o los pesos del scorecard.",
+      "EMPTY": "Todavía no hay llamadas revisadas en este periodo. Abre una llamada y usa \"Revisión humana\" para empezar.",
+      "AGREED": "{agreed} de {compared} coinciden",
+      "STAGE_DIFF": "Diferencia promedio de score por etapa",
+      "FIELD": "Campo",
+      "AI": "IA",
+      "HUMAN": "Humano",
+      "NOTES": "Notas",
+      "STAGE_DIFF_ITEM": "{stage} ±{diff}"
     }
   },
   "REVENUE_INTELLIGENCE_REPORTS": {

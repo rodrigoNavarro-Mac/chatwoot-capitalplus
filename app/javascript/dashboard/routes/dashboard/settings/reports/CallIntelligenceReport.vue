@@ -12,6 +12,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import BarChart from 'shared/components/charts/ChartJsBarChart.vue';
 import LineChart from 'shared/components/charts/LineChart.vue';
 import CallAnalysisDetailModal from './components/CallAnalysisDetailModal.vue';
+import CallCoachingModal from './components/CallCoachingModal.vue';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
 
 const { t } = useI18n();
@@ -52,6 +53,8 @@ const recentCalls = ref([]);
 const recentCallsMeta = ref({ currentPage: 1, totalPages: 1, totalCount: 0 });
 const recentCallsPage = ref(1);
 const detailModalRef = ref(null);
+const coachingModalRef = ref(null);
+const calibration = ref(null);
 
 const toUnixSeconds = (dateValue, endOfDay = false) => {
   const date = new Date(`${dateValue}T${endOfDay ? '23:59:59' : '00:00:00'}`);
@@ -96,6 +99,34 @@ const fetchReports = async () => {
   } finally {
     isLoading.value = false;
   }
+};
+
+// IA vs revisión humana (CallAnalysisReview) en el periodo/agente filtrado.
+const fetchCalibration = async () => {
+  if (!hasValidDateRange.value) return;
+
+  try {
+    const response = await CallAnalysesAPI.getCalibration({
+      since: toUnixSeconds(filters.value.since),
+      until: toUnixSeconds(filters.value.until, true),
+      agentId: filters.value.agentId || undefined,
+    });
+    calibration.value = response.data;
+  } catch (error) {
+    calibration.value = null;
+  }
+};
+
+const openCoaching = row => {
+  coachingModalRef.value?.open({
+    agentId: row.agent_id,
+    name:
+      row.agent_name ||
+      agents.value.find(item => item.id === row.agent_id)?.name ||
+      '',
+    since: toUnixSeconds(filters.value.since),
+    until: toUnixSeconds(filters.value.until, true),
+  });
 };
 
 const fetchReviewQueue = async () => {
@@ -173,10 +204,12 @@ const openDetail = callAnalysisId => {
 
 onMounted(() => {
   fetchReports();
+  fetchCalibration();
   fetchReviewQueue();
   fetchRecentCalls();
 });
 watch(filters, fetchReports, { deep: true });
+watch(filters, fetchCalibration, { deep: true });
 watch(
   filters,
   () => {
@@ -445,6 +478,7 @@ const retryAnalysis = async record => {
                 <th>
                   {{ t('CALL_INTELLIGENCE_REPORTS.AGENTS_TABLE.TOP_TYPE') }}
                 </th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -464,6 +498,14 @@ const retryAnalysis = async record => {
                   }}
                 </td>
                 <td>{{ topConversationType(row) }}</td>
+                <td>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    :label="t('CALL_INTELLIGENCE_REPORTS.COACHING.BUTTON')"
+                    @click="openCoaching(row)"
+                  />
+                </td>
               </tr>
             </tbody>
           </table>
@@ -717,6 +759,106 @@ const retryAnalysis = async record => {
         </div>
 
         <div
+          class="p-5 rounded-xl shadow outline-1 outline outline-n-container bg-n-solid-2 mb-6"
+        >
+          <h3 class="text-base font-semibold text-n-slate-12 mt-0 mb-1">
+            {{ t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.TITLE') }}
+          </h3>
+          <p class="text-sm text-n-slate-11 mb-4">
+            {{ t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.DESCRIPTION') }}
+          </p>
+          <div
+            v-if="!calibration?.reviewed_count"
+            class="text-sm text-n-slate-11 py-4 text-center"
+          >
+            {{ t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.EMPTY') }}
+          </div>
+          <div v-else class="flex flex-col gap-4 text-sm">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div
+                v-for="(stats, field) in calibration.fields"
+                :key="field"
+                class="p-3 rounded-lg bg-n-alpha-1"
+              >
+                <div class="text-xs text-n-slate-11">
+                  {{
+                    t(
+                      `CALL_ANALYSIS_DETAIL.REVIEW.FIELDS.${field.toUpperCase()}`
+                    )
+                  }}
+                </div>
+                <div class="text-lg font-semibold text-n-slate-12">
+                  {{ stats.rate != null ? `${stats.rate}%` : '—' }}
+                </div>
+                <div class="text-xs text-n-slate-11">
+                  {{
+                    t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.AGREED', {
+                      agreed: stats.agreed,
+                      compared: stats.compared,
+                    })
+                  }}
+                </div>
+              </div>
+            </div>
+            <div
+              v-if="Object.keys(calibration.stage_score_mean_abs_diff).length"
+            >
+              <span class="font-medium text-n-slate-12">
+                {{ t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.STAGE_DIFF') }}:
+              </span>
+              <span
+                v-for="(diff, stage) in calibration.stage_score_mean_abs_diff"
+                :key="stage"
+                class="mr-3 text-n-slate-11"
+              >
+                {{
+                  t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.STAGE_DIFF_ITEM', {
+                    stage,
+                    diff,
+                  })
+                }}
+              </span>
+            </div>
+            <table
+              v-if="calibration.recent_disagreements.length"
+              class="woot-table w-full"
+            >
+              <thead>
+                <tr>
+                  <th>
+                    {{ t('CALL_INTELLIGENCE_REPORTS.RECENT_CALLS.CALL') }}
+                  </th>
+                  <th>
+                    {{ t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.FIELD') }}
+                  </th>
+                  <th>{{ t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.AI') }}</th>
+                  <th>
+                    {{ t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.HUMAN') }}
+                  </th>
+                  <th>
+                    {{ t('CALL_INTELLIGENCE_REPORTS.CALIBRATION.NOTES') }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(row, index) in calibration.recent_disagreements"
+                  :key="index"
+                  class="cursor-pointer"
+                  @click="openDetail(row.call_analysis_id)"
+                >
+                  <td>#{{ row.call_analysis_id }}</td>
+                  <td>{{ row.field }}</td>
+                  <td>{{ row.llm }}</td>
+                  <td>{{ row.human }}</td>
+                  <td>{{ row.notes || '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div
           class="p-5 rounded-xl shadow outline-1 outline outline-n-container bg-n-solid-2"
         >
           <h3 class="text-base font-semibold text-n-slate-12 mt-0 mb-1">
@@ -784,5 +926,6 @@ const retryAnalysis = async record => {
     </div>
 
     <CallAnalysisDetailModal ref="detailModalRef" />
+    <CallCoachingModal ref="coachingModalRef" />
   </div>
 </template>

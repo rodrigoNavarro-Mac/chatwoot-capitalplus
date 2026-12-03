@@ -54,4 +54,11 @@ describe Voice::ConversationMetricsCalculator do
                            total_duration_seconds: 0)
     end
   end
+
+  it 'detects a call to action phrased with accents or in future tense' do
+    segments = [{ 'speaker' => 'Agente', 'role_hint' => 'agent', 'start_seconds' => 0, 'end_seconds' => 5,
+                  'text' => 'Te voy a compartir la ubicación y el sábado te marco para confirmar tu visita.' }]
+
+    expect(described_class.new(segments: segments).calculate[:cta_used]).to be true
+  end
 end

@@ -8,6 +8,8 @@ class CallAnalysis::PublishZohoNoteJob < ApplicationJob
   def perform(call_analysis_id)
     analysis = CallAnalysis.find_by(id: call_analysis_id)
     return if analysis.blank? || !analysis.should_publish_zoho_note?
+    # Un reanálisis (CallAnalysis::ReanalyzeService) vuelve a completar la fila: no duplicar la nota.
+    return if analysis.zoho_note_status == 'sent'
 
     contact = analysis.call.contact
     zoho_id, zoho_module = resolve_zoho_target(contact)

@@ -12,6 +12,7 @@
 #  analyzed_at              :datetime
 #  attempts                 :integer          default(0), not null
 #  confidence               :string
+#  conversation_status      :string
 #  conversation_type        :string
 #  error_message            :text
 #  error_step               :string
@@ -60,11 +61,15 @@ class CallAnalysis < ApplicationRecord
   OUTCOME_TYPES = %w[cita seguimiento accion_sin_fecha solo_informacion sin_avance].freeze
   INTENT_LEVELS = %w[alta media baja].freeze
   ZOHO_NOTE_STATUSES = %w[not_applicable pending sent failed].freeze
+  # 'real' = hubo conversación y pasó por el LLM; el resto lo decide CallAnalysis::ConversationGate
+  # sin LLM. nil en análisis anteriores a 2026-12-03.
+  CONVERSATION_STATUSES = %w[real voicemail one_sided too_short].freeze
 
   belongs_to :account
   belongs_to :call
   belongs_to :inbox
   belongs_to :agent, class_name: 'User', optional: true
+  has_one :review, class_name: 'CallAnalysisReview', dependent: :destroy
 
   validates :call_id, uniqueness: true
   validates :status, inclusion: { in: STATUSES }
@@ -74,6 +79,7 @@ class CallAnalysis < ApplicationRecord
   validates :outcome_type, inclusion: { in: OUTCOME_TYPES }, allow_nil: true
   validates :intent_level, inclusion: { in: INTENT_LEVELS }, allow_nil: true
   validates :zoho_note_status, inclusion: { in: ZOHO_NOTE_STATUSES }
+  validates :conversation_status, inclusion: { in: CONVERSATION_STATUSES }, allow_nil: true
 
   scope :completed_scope, -> { where(status: 'completed') }
   scope :needs_review, -> { where(status: 'failed').or(where(error_step: 'low_confidence')) }
@@ -93,6 +99,10 @@ class CallAnalysis < ApplicationRecord
 
   def low_confidence?
     confidence == 'low'
+  end
+
+  def no_conversation?
+    conversation_status.present? && conversation_status != 'real'
   end
 
   # Se manda nota a Zoho para TODO análisis completado, incluida baja confianza — un buzón de voz o

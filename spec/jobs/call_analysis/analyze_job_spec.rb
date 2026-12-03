@@ -37,6 +37,48 @@ RSpec.describe CallAnalysis::AnalyzeJob, type: :job do
     expect(record.error_step).to eq('transcript_unavailable')
   end
 
+  it 'records transcription_error with the provider message instead of failing silently' do
+    attach_recording!(call)
+    allow(Crm::Aircall::TranscriptFetchService).to receive(:new)
+      .and_return(instance_double(Crm::Aircall::TranscriptFetchService, perform: :unavailable))
+    fallback = instance_double(Crm::Aircall::WhisperTranscriptFallbackService)
+    allow(fallback).to receive(:perform).and_raise(Faraday::TooManyRequestsError, 'the server responded with status 429')
+    allow(Crm::Aircall::WhisperTranscriptFallbackService).to receive(:new).and_return(fallback)
+
+    described_class.perform_now(call.id)
+
+    record = CallAnalysis.find_by(call: call)
+    expect(record.status).to eq('failed')
+    expect(record.error_step).to eq('transcription_error')
+    expect(record.error_message).to include('429')
+  end
+
+  it 'records voicemail calls as contactability without calling the LLM' do
+    attach_recording!(call)
+    call.update!(transcript_source: 'openai_diarized', transcript_segments: [
+                   { 'speaker' => 'Cliente', 'role_hint' => 'external', 'start_seconds' => 0, 'end_seconds' => 4,
+                     'text' => 'Bienvenido al servicio de buzón de voz, deje su mensaje después del tono.' },
+                   { 'speaker' => 'Agente', 'role_hint' => 'agent', 'start_seconds' => 5, 'end_seconds' => 20,
+                     'text' => 'Hola, habla Eunice del desarrollo Fuego, te busco para agendar una visita, márcame.' }
+                 ])
+
+    expect(CallAnalysis::StructuredAnalysisLlmService).not_to receive(:new)
+    expect { described_class.perform_now(call.id) }.to have_enqueued_job(CallAnalysis::PublishZohoNoteJob)
+
+    record = CallAnalysis.find_by(call: call)
+    expect(record).to have_attributes(status: 'completed', conversation_status: 'voicemail', confidence: 'low',
+                                      outcome_type: 'sin_avance', scorecard: {})
+    expect(record.total_score).to be_nil
+  end
+
+  it 'skips a call whose analysis is already in flight' do
+    record = create(:call_analysis, call: call, account: account, status: 'processing', last_attempted_at: 2.minutes.ago, attempts: 1)
+
+    described_class.perform_now(call.id)
+
+    expect(record.reload.attempts).to eq(1)
+  end
+
   context 'when the recording is missing but Aircall now has it (call.ended arrived early)' do
     let(:call) do
       create(:call, account: account, conversation: conversation, provider: :aircall, accepted_by_agent: agent,
@@ -47,7 +89,8 @@ RSpec.describe CallAnalysis::AnalyzeJob, type: :job do
     before do
       create(:integrations_hook, account: account, app_id: 'aircall', status: 'enabled',
                                  settings: { webhook_secret: 'x', api_id: 'my-api-id', api_token: 'my-api-token' })
-      call.update!(transcript_segments: [{ speaker: 'Agent', start_seconds: 0, text: 'hola' }])
+      call.update!(transcript_segments: [{ speaker: 'Agent', start_seconds: 0, text: 'Hola, te llamo de Fuego por tu solicitud.' },
+                                         { speaker: 'Contact', start_seconds: 4, text: 'Sí, claro, cuéntame de los lotes.' }])
       stub_request(:get, 'https://api.aircall.io/v1/calls/999')
         .to_return(status: 200, body: { call: { 'id' => 999, 'recording' => recording_url } }.to_json,
                    headers: { 'Content-Type' => 'application/json' })
@@ -97,8 +140,8 @@ RSpec.describe CallAnalysis::AnalyzeJob, type: :job do
     before do
       attach_recording!(call)
       call.update!(transcript_segments: [
-                     { speaker: 'Agent', start_seconds: 0, end_seconds: 3, text: 'hola' },
-                     { speaker: 'Contact', start_seconds: 3, end_seconds: 6, text: 'hola' }
+                     { speaker: 'Agent', start_seconds: 0, end_seconds: 3, text: 'Hola, te llamo del desarrollo Fuego por tu solicitud.' },
+                     { speaker: 'Contact', start_seconds: 3, end_seconds: 6, text: 'Ah sí, claro, quería saber precios y ubicación.' }
                    ])
       stub_llm_response(llm_response)
     end

@@ -7,7 +7,11 @@ describe Crm::Aircall::WhisperTranscriptFallbackService do
     create(:call, account: account, conversation: conversation, provider: :aircall, status: 'completed', duration_seconds: 42)
   end
 
-  before { allow(Llm::SpeechToTextService).to receive(:available_for?).and_return(true) }
+  before do
+    allow(Llm::SpeechToTextService).to receive(:available_for?).and_return(true)
+    allow(Crm::Aircall::DiarizedTranscriptionService).to receive(:new)
+      .and_return(instance_double(Crm::Aircall::DiarizedTranscriptionService, perform: false))
+  end
 
   def attach_recording!
     call.recording.attach(io: StringIO.new('AUDIO'), filename: 'call.wav', content_type: 'audio/wav')
@@ -41,6 +45,30 @@ describe Crm::Aircall::WhisperTranscriptFallbackService do
     expect(split_double).to receive(:perform)
 
     described_class.new(call: call).perform
+  end
+
+  it 'uses the diarized transcription and skips Whisper when it succeeds' do
+    attach_recording!
+    allow(Llm::SpeechToTextService).to receive(:too_large?).and_return(false)
+    allow(Crm::Aircall::DiarizedTranscriptionService).to receive(:new)
+      .and_return(instance_double(Crm::Aircall::DiarizedTranscriptionService, perform: true))
+
+    expect(Llm::SpeechToTextService).not_to receive(:new)
+    expect(described_class.new(call: call).perform).to be true
+  end
+
+  it 'falls back to Whisper when the diarization request fails' do
+    attach_recording!
+    allow(Llm::SpeechToTextService).to receive(:too_large?).and_return(false)
+    diarized = instance_double(Crm::Aircall::DiarizedTranscriptionService)
+    allow(diarized).to receive(:perform).and_raise(Faraday::TimeoutError)
+    allow(Crm::Aircall::DiarizedTranscriptionService).to receive(:new).and_return(diarized)
+    allow(Llm::SpeechToTextService).to receive(:new).and_return(instance_double(Llm::SpeechToTextService, perform: 'Hola'))
+    allow(CallAnalysis::TranscriptSpeakerSplitService).to receive(:new)
+      .and_return(instance_double(CallAnalysis::TranscriptSpeakerSplitService, perform: false))
+
+    expect(described_class.new(call: call).perform).to be true
+    expect(call.reload.transcript_source).to eq('whisper_fallback')
   end
 
   it 'is a no-op when segments are already present' do

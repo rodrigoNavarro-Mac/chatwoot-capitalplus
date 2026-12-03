@@ -102,4 +102,54 @@ RSpec.describe 'Call Analyses API', type: :request do
       expect(response).to have_http_status(:success)
     end
   end
+
+  describe 'PUT /api/v1/accounts/{account.id}/call_analyses/:id/review' do
+    let(:analysis) { create(:call_analysis, call: call, agent: agent) }
+    let(:path) { "/api/v1/accounts/#{account.id}/call_analyses/#{analysis.id}/review" }
+
+    it 'stores the human review (blank stage = not applicable) and returns it' do
+      put path, headers: administrator.create_new_auth_token, as: :json,
+                params: { review: { outcome_type: 'cita', role: '', notes: 'agendó el sábado',
+                                    stage_scores: { abre: '80', califica: '', inventada: '10' } } }
+
+      expect(response).to have_http_status(:success)
+      review = analysis.reload.review
+      expect(review).to have_attributes(outcome_type: 'cita', role: nil, reviewer_id: administrator.id)
+      expect(review.stage_scores).to eq('abre' => 80, 'califica' => nil)
+    end
+
+    it 'updates the same review on a second save' do
+      2.times { put path, headers: administrator.create_new_auth_token, as: :json, params: { review: { outcome_type: 'cita' } } }
+
+      expect(CallAnalysisReview.where(call_analysis: analysis).count).to eq(1)
+    end
+
+    it 'is not available to agents' do
+      put path, headers: agent_role.create_new_auth_token, as: :json, params: { review: { outcome_type: 'cita' } }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'GET /api/v1/accounts/{account.id}/call_analyses/calibration' do
+    it 'returns the agreement report' do
+      get "/api/v1/accounts/#{account.id}/call_analyses/calibration", headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['reviewed_count']).to eq(0)
+    end
+  end
+
+  describe 'POST /api/v1/accounts/{account.id}/call_analyses/coaching' do
+    it 'returns the coaching summary for an agent' do
+      service = instance_double(CallAnalysis::AgentCoachingService, perform: { agent_id: agent.id, error: 'not_enough_calls' })
+      allow(CallAnalysis::AgentCoachingService).to receive(:new).and_return(service)
+
+      post "/api/v1/accounts/#{account.id}/call_analyses/coaching", headers: administrator.create_new_auth_token, as: :json,
+                                                                    params: { agent_id: agent.id }
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['error']).to eq('not_enough_calls')
+    end
+  end
 end

@@ -6,6 +6,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import CallAnalysesAPI from 'dashboard/api/callAnalyses';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'shared/components/Spinner.vue';
+import CallAnalysisReviewForm from './CallAnalysisReviewForm.vue';
 
 const { t } = useI18n();
 const currentAccountId = useMapGetter('getCurrentAccountId');
@@ -61,12 +62,15 @@ const qualificationEntries = computed(() => {
   }));
 });
 
-// transcript_source: 'aircall_ai' = real diarization; 'whisper_fallback_llm_split' = an LLM's
+// transcript_source: 'aircall_ai' / 'openai_diarized' = real audio diarization (speakers separated
+// from the audio itself, real seconds); 'whisper_fallback_llm_split' = an LLM's
 // best-effort GUESS at turns from a flat Whisper transcript (no real audio speaker separation —
 // this account's Aircall recordings are mono, confirmed 2026-09-01); 'whisper_fallback' = the
 // raw undivided block. Speaker labels only make sense to show for the first two.
-const isDiarized = computed(
-  () => detail.value?.call?.transcript_source === 'aircall_ai'
+const isDiarized = computed(() =>
+  ['aircall_ai', 'openai_diarized'].includes(
+    detail.value?.call?.transcript_source
+  )
 );
 const isEstimatedSplit = computed(
   () => detail.value?.call?.transcript_source === 'whisper_fallback_llm_split'
@@ -74,6 +78,17 @@ const isEstimatedSplit = computed(
 const showSpeakerLabels = computed(
   () => isDiarized.value || isEstimatedSplit.value
 );
+
+// Buzón / recado sin respuesta / llamada muy corta: no pasó por el LLM, no tiene scorecard.
+const noConversation = computed(
+  () =>
+    !!detail.value?.conversation_status &&
+    detail.value.conversation_status !== 'real'
+);
+
+const onReviewSaved = review => {
+  detail.value = { ...detail.value, review };
+};
 
 const formatDate = value => {
   if (!value) return '—';
@@ -156,25 +171,40 @@ defineExpose({ open });
       </div>
 
       <div
-        v-if="detail.scorecard?.total_score != null"
+        v-if="noConversation"
+        class="p-3 rounded-lg bg-n-amber-3 text-n-amber-11"
+      >
+        {{
+          t(
+            `CALL_ANALYSIS_DETAIL.NO_CONVERSATION.${detail.conversation_status.toUpperCase()}`
+          )
+        }}
+      </div>
+
+      <div
+        v-if="!noConversation && stageEntries.length"
         class="p-3 rounded-lg bg-n-alpha-1"
       >
         <div class="flex items-center gap-2 mb-2">
           <span class="font-medium text-n-slate-12">
             {{ t('CALL_ANALYSIS_DETAIL.SCORECARD.TOTAL') }}:
-            {{ detail.scorecard.total_score }}
+            {{ detail.scorecard?.total_score ?? '—' }}
           </span>
           <span
+            v-if="detail.scorecard?.reading"
             class="px-2 py-0.5 rounded-full text-xs"
             :class="readingColorClass"
           >
             {{ humanize(detail.scorecard.reading) }}
           </span>
+          <span v-else class="text-xs text-n-slate-11">
+            {{ t('CALL_ANALYSIS_DETAIL.SCORECARD.NO_READING') }}
+          </span>
         </div>
         <ul class="flex flex-col gap-1 pl-4 list-disc">
           <li v-for="row in stageEntries" :key="row.stage">
             <span class="font-medium">{{ humanize(row.stage) }}:</span>
-            {{ row.score ?? '—' }}
+            {{ row.score ?? t('CALL_ANALYSIS_DETAIL.NOT_APPLICABLE') }}
             <span v-if="row.evidenceText" class="text-n-slate-11">
               — {{ row.evidenceText }}
             </span>
@@ -257,6 +287,18 @@ defineExpose({ open });
             </span>
             {{ segment.text }}
           </p>
+        </div>
+      </details>
+
+      <details v-if="!noConversation" :open="!!detail.review">
+        <summary class="cursor-pointer text-n-slate-12 font-medium">
+          {{ t('CALL_ANALYSIS_DETAIL.REVIEW.TITLE') }}
+          <span v-if="detail.review" class="text-xs text-n-teal-11">
+            {{ t('CALL_ANALYSIS_DETAIL.REVIEW.REVIEWED') }}
+          </span>
+        </summary>
+        <div class="mt-2">
+          <CallAnalysisReviewForm :detail="detail" @saved="onReviewSaved" />
         </div>
       </details>
     </div>
