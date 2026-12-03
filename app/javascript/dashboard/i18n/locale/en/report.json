@@ -883,7 +883,8 @@
     "CONFIDENCE": "Confidence",
     "OPEN_CONVERSATION": "Open conversation",
     "SCORECARD": {
-      "TOTAL": "Total score"
+      "TOTAL": "Total score",
+      "NO_READING": "No reading (too few stages apply)"
     },
     "QUALIFICATION_MAP": "Qualification map",
     "OBJECTIONS": "Objections",
@@ -895,6 +896,30 @@
     "TRANSCRIPT_ESTIMATED_SPLIT": "Aircall AI isn't licensed and this account's recordings are mono, so the speaker labels below are an AI best guess from the plain text — not a real audio-based diarization.",
     "ERRORS": {
       "FETCH": "Could not fetch the call analysis"
+    },
+    "NOT_APPLICABLE": "N/A",
+    "NO_CONVERSATION": {
+      "VOICEMAIL": "No conversation: the call reached voicemail. Logged as a contact attempt, not scored.",
+      "ONE_SIDED": "No conversation: only the agent spoke (message left without an answer). Logged as a contact attempt, not scored.",
+      "TOO_SHORT": "No conversation: the call was too short to analyze. Logged as a contact attempt, not scored."
+    },
+    "REVIEW": {
+      "TITLE": "Human review",
+      "REVIEWED": "✓ reviewed",
+      "DESCRIPTION": "Correct whatever the AI got wrong. This does not change the analysis; it measures how often the AI agrees with your team.",
+      "LAST_REVIEW": "Last reviewed by {name} on {date}",
+      "AI_SAID": "AI said",
+      "STAGES_HINT": "Stage scores (0-100). Leave empty if the stage does not apply to this call.",
+      "NOTES": "Notes",
+      "SAVE": "Save review",
+      "SAVED": "Review saved",
+      "ERROR": "Could not save the review",
+      "FIELDS": {
+        "ROLE": "Role",
+        "CONVERSATION_TYPE": "Conversation type",
+        "OUTCOME_TYPE": "Outcome",
+        "INTENT_LEVEL": "Intent"
+      }
     }
   },
   "CALL_INTELLIGENCE_REPORTS": {
@@ -994,6 +1019,31 @@
       "FETCH_QUEUE": "Could not fetch the review queue",
       "FETCH_RECENT": "Could not fetch the recent calls",
       "EXPORT": "Could not export the calls"
+    },
+    "COACHING": {
+      "BUTTON": "Coaching",
+      "TITLE": "Coaching — {name}",
+      "LOADING": "Analyzing the calls of the period…",
+      "BASED_ON": "Based on {count} real conversations in the selected period.",
+      "FOCUS": "Focus for next week",
+      "STRENGTHS": "Strengths",
+      "IMPROVEMENTS": "What to improve",
+      "ERRORS": {
+        "NOT_ENOUGH_CALLS": "There are not enough real conversations (at least 3, voicemails excluded) in this period to give useful coaching.",
+        "MODEL_ERROR": "Could not generate the coaching summary. Try again in a few minutes."
+      }
+    },
+    "CALIBRATION": {
+      "TITLE": "AI vs human review",
+      "DESCRIPTION": "How often the AI agrees with the reviews your team saves in the call detail. Use it to decide whether to adjust the prompt or the scorecard weights.",
+      "EMPTY": "No reviewed calls in this period yet. Open a call and use \"Human review\" to start.",
+      "AGREED": "{agreed} of {compared} agree",
+      "STAGE_DIFF": "Average score difference per stage",
+      "FIELD": "Field",
+      "AI": "AI",
+      "HUMAN": "Human",
+      "NOTES": "Notes",
+      "STAGE_DIFF_ITEM": "{stage} ±{diff}"
     }
   },
   "REVENUE_INTELLIGENCE_REPORTS": {

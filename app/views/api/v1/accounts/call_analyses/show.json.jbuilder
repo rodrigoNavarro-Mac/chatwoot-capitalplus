@@ -24,6 +24,16 @@ json.evidence @call_analysis.evidence
 json.metrics @call_analysis.metrics
 json.scorecard @call_analysis.scorecard
 json.scorecard_stage_evidence (@call_analysis.llm_raw_response || {})['scorecard_stages']
+json.stage_keys CallAnalysis::ScorecardConfig.stage_keys(@call_analysis.role || 'setter')
+
+if (review = @call_analysis.review)
+  json.review do
+    json.extract! review, :id, :role, :conversation_type, :outcome_type, :intent_level, :stage_scores, :notes, :updated_at
+    json.reviewer_name review.reviewer&.available_name
+  end
+else
+  json.review nil
+end
 
 json.set! :call do
   call = @call_analysis.call

@@ -69,6 +69,7 @@ class CallAnalysis < ApplicationRecord
   belongs_to :call
   belongs_to :inbox
   belongs_to :agent, class_name: 'User', optional: true
+  has_one :review, class_name: 'CallAnalysisReview', dependent: :destroy
 
   validates :call_id, uniqueness: true
   validates :status, inclusion: { in: STATUSES }
