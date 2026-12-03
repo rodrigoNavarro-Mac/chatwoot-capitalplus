@@ -37,6 +37,30 @@ RSpec.describe CallAnalysis::AnalyzeJob, type: :job do
     expect(record.error_step).to eq('transcript_unavailable')
   end
 
+  it 'records transcription_error with the provider message instead of failing silently' do
+    attach_recording!(call)
+    allow(Crm::Aircall::TranscriptFetchService).to receive(:new)
+      .and_return(instance_double(Crm::Aircall::TranscriptFetchService, perform: :unavailable))
+    fallback = instance_double(Crm::Aircall::WhisperTranscriptFallbackService)
+    allow(fallback).to receive(:perform).and_raise(Faraday::TooManyRequestsError, 'the server responded with status 429')
+    allow(Crm::Aircall::WhisperTranscriptFallbackService).to receive(:new).and_return(fallback)
+
+    described_class.perform_now(call.id)
+
+    record = CallAnalysis.find_by(call: call)
+    expect(record.status).to eq('failed')
+    expect(record.error_step).to eq('transcription_error')
+    expect(record.error_message).to include('429')
+  end
+
+  it 'skips a call whose analysis is already in flight' do
+    record = create(:call_analysis, call: call, account: account, status: 'processing', last_attempted_at: 2.minutes.ago, attempts: 1)
+
+    described_class.perform_now(call.id)
+
+    expect(record.reload.attempts).to eq(1)
+  end
+
   context 'when the recording is missing but Aircall now has it (call.ended arrived early)' do
     let(:call) do
       create(:call, account: account, conversation: conversation, provider: :aircall, accepted_by_agent: agent,

@@ -9,12 +9,14 @@
 class CallAnalysis::AnalyzeJob < ApplicationJob
   queue_as :low
 
+  IN_FLIGHT_WINDOW = 20.minutes
+
   def perform(call_id)
     call = Call.find_by(id: call_id)
     return if call.blank?
 
     record = find_or_create_record(call)
-    return if record.completed?
+    return if skip?(record)
 
     record.update!(status: 'processing', attempts: record.attempts + 1, last_attempted_at: Time.current)
 
@@ -27,6 +29,14 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
   end
 
   private
+
+  # El barrido de huérfanas (RetryFailedAnalysesJob) y un reintento manual pueden encolar la misma
+  # llamada mientras otra corrida sigue transcribiendo (la diarización tarda minutos).
+  def skip?(record)
+    return true if record.completed?
+
+    record.status == 'processing' && record.last_attempted_at.present? && record.last_attempted_at > IN_FLIGHT_WINDOW.ago
+  end
 
   def find_or_create_record(call)
     CallAnalysis.find_or_create_by!(call_id: call.id) do |record|
@@ -47,12 +57,23 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
     Crm::Aircall::RecordingRefetchService.new(call: call).perform unless call.recording.attached?
     return fail_with!(record, 'recording_missing') unless call.recording.attached?
 
-    refetch_transcript!(call) if call.transcript_segments.blank?
+    return true if transcription_failed?(record, call)
     return fail_with!(record, 'transcript_unavailable') if call.transcript_segments.blank?
 
     return fail_with!(record, 'agent_unidentified') if call.accepted_by_agent.blank?
 
     false
+  end
+
+  # Un error del proveedor (429 sin saldo, timeout) queda como `transcription_error` con el mensaje
+  # real — antes reventaba el job entero y, si venía de RecordingAndTranscriptJob, ni siquiera había
+  # fila de análisis (pipeline parado del 23/11 al 03/12/2026 sin que nadie lo viera).
+  def transcription_failed?(record, call)
+    refetch_transcript!(call) if call.transcript_segments.blank?
+    false
+  rescue StandardError => e
+    record.update!(status: 'failed', error_step: 'transcription_error', error_message: e.message.truncate(500))
+    true
   end
 
   def refetch_transcript!(call)
