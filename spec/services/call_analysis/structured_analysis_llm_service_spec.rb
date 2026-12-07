@@ -47,6 +47,14 @@ describe CallAnalysis::StructuredAnalysisLlmService do
     expect(result['role_confidence_note']).to include('pista de rol')
   end
 
+  context 'with a value outside the closed vocabulary' do
+    let(:llm_json) { { 'role' => 'asesor', 'conversation_type' => 'filtro_de_llamadas', 'confidence' => 'low', 'outcome_type' => 'sin_avance' } }
+
+    it 'returns invalid_format instead of failing later on save' do
+      expect(analyze('asesor')).to eq(error: 'invalid_format')
+    end
+  end
+
   it 'defaults to setter without a hint' do
     expect(analyze(nil)['role']).to eq('setter')
   end

@@ -67,26 +67,14 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
   def parse_response(content)
     parsed = JSON.parse(sanitize_json_response(content))
     role.apply!(parsed)
-    validate!(parsed)
+    CallAnalysis::AnalysisResponseValidator.validate!(parsed)
     parsed.slice(*EXPECTED_KEYS).merge('objections' => sanitize_objections(parsed['objections']), 'risks' => sanitize_risks(parsed['risks']))
   rescue JSON::ParserError => e
     Rails.logger.error("[CallAnalysis::StructuredAnalysisLlmService] error parseando respuesta: #{e.message}")
     { error: 'invalid_format' }
-  rescue InvalidClassificationError => e
+  rescue CallAnalysis::AnalysisResponseValidator::InvalidClassificationError => e
     Rails.logger.error("[CallAnalysis::StructuredAnalysisLlmService] respuesta incompleta: #{e.message}")
     { error: 'invalid_format' }
-  end
-
-  class InvalidClassificationError < StandardError; end
-
-  # Bloquea solo si falta la clasificación mínima indispensable (rol/tipo/resultado/confianza) —
-  # una objeción o riesgo individual con categoría fuera del vocabulario cerrado se descarta en
-  # #sanitize_objections/#sanitize_risks en vez de invalidar todo el análisis.
-  def validate!(parsed)
-    required = %w[role conversation_type confidence outcome_type]
-    missing = required.select { |key| parsed[key].blank? }
-    raise InvalidClassificationError, "faltan claves: #{missing.join(', ')}" if missing.any?
-    raise InvalidClassificationError, "role inválido: #{parsed['role']}" unless CallAnalysis::ROLES.include?(parsed['role'])
   end
 
   def sanitize_objections(objections)

@@ -16,7 +16,8 @@ class CallAnalysis::ConversationGate
     'deje un mensaje', 'deja un mensaje', 'dejar el mensaje', 'tecla gato', 'marque la tecla',
     'el numero que usted marco', 'la persona que usted llama', 'el usuario que usted llama',
     'fuera del area de servicio', 'no se encuentra disponible en este momento', 'servicio de mensajeria',
-    'motivo de tu llamada', 'motivo de su llamada', 'revisare si esta persona'
+    'motivo de tu llamada', 'motivo de su llamada', 'revisare si esta persona', 'permanece en la linea',
+    'esta persona no esta disponible'
   ].freeze
   MIN_TOTAL_WORDS = 12
   MIN_CONTACT_WORDS = 6
