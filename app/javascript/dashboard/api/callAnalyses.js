@@ -56,6 +56,12 @@ class CallAnalysesAPI extends ApiClient {
     });
   }
 
+  getPendingLeadCalls({ agentId } = {}) {
+    return axios.get(`${this.url}/pending_lead_calls`, {
+      params: { agent_id: agentId },
+    });
+  }
+
   getCalibrationQueue({ since, until, agentId } = {}) {
     return axios.get(`${this.url}/calibration_queue`, {
       params: { since, until, agent_id: agentId },

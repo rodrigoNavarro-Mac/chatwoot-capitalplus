@@ -1068,6 +1068,19 @@
         "SIN_CONVERSACION": "Sin conversación",
         "OTRAS": "Otras"
       }
+    },
+    "PENDING_LEADS": {
+      "TITLE": "Leads por llamar",
+      "DESCRIPTION": "Leads nuevos de Zoho de las últimas 72 h que todavía no tienen ninguna llamada. Desde las 9:00 (lun–sáb) cada uno tiene una tarea en Zoho; a las 24 h el asesor recibe una nota. Llamar después de 24 h baja el contacto de 47% a 27%.",
+      "EMPTY": "Todos los leads nuevos ya tienen al menos una llamada.",
+      "LEAD": "Lead",
+      "ARRIVED": "Llegó",
+      "WAITING": "Sin llamada",
+      "FOLLOW_UP": "Seguimiento",
+      "OVERNIGHT": "fuera de horario",
+      "HOURS": "{hours} h",
+      "ZOHO_TASK": "Tarea en Zoho",
+      "NOTE_24H": "Nota de 24 h"
     }
   },
   "REVENUE_INTELLIGENCE_REPORTS": {

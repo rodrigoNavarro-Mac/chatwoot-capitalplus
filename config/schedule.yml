@@ -138,6 +138,14 @@ call_analysis_retry_failed_job:
   class: 'CallAnalysis::RetryFailedAnalysesJob'
   queue: scheduled_jobs
 
+# executed hourly
+# leads nuevos de Zoho sin llamada: tarea en Zoho desde las 9:00 y nota a las 24 h, lun-sáb 9-19 CDMX
+# (ver CallAnalysis::PendingLeadFollowupService)
+call_analysis_pending_lead_followup_job:
+  cron: '5 * * * *'
+  class: 'CallAnalysis::PendingLeadFollowupJob'
+  queue: scheduled_jobs
+
 # executed every monday at 0600 UTC
 # genera el reporte semanal operativo (KPIs + análisis LLM) de la semana recién cerrada, por
 # cada inbox con una cadencia activa

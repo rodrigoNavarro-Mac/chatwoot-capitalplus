@@ -1081,6 +1081,19 @@
         "SIN_CONVERSACION": "No conversation",
         "OTRAS": "Other"
       }
+    },
+    "PENDING_LEADS": {
+      "TITLE": "Leads to call",
+      "DESCRIPTION": "New Zoho leads from the last 72 h that still have no call. From 9:00 (Mon–Sat) each one gets a Zoho task; at 24 h the agent gets a note. Calling after 24 h drops contact from 47% to 27%.",
+      "EMPTY": "Every new lead already has at least one call.",
+      "LEAD": "Lead",
+      "ARRIVED": "Arrived",
+      "WAITING": "Without call",
+      "FOLLOW_UP": "Follow-up",
+      "OVERNIGHT": "after hours",
+      "HOURS": "{hours} h",
+      "ZOHO_TASK": "Zoho task",
+      "NOTE_24H": "24 h note"
     }
   },
   "REVENUE_INTELLIGENCE_REPORTS": {

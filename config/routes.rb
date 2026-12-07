@@ -176,6 +176,7 @@ Rails.application.routes.draw do
             get :calibration, on: :collection
             get :calibration_queue, on: :collection
             get :contactability, on: :collection
+            get :pending_lead_calls, on: :collection
             post :coaching, on: :collection
           end
           resource :audit_logs, only: [:show]

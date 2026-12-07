@@ -14,6 +14,7 @@ import LineChart from 'shared/components/charts/LineChart.vue';
 import CallAnalysisDetailModal from './components/CallAnalysisDetailModal.vue';
 import CallCoachingModal from './components/CallCoachingModal.vue';
 import CallContactabilityCard from './components/CallContactabilityCard.vue';
+import CallPendingLeadsCard from './components/CallPendingLeadsCard.vue';
 import CallCalibrationQueueCard from './components/CallCalibrationQueueCard.vue';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
 
@@ -458,6 +459,8 @@ const retryAnalysis = async record => {
             "
           />
         </div>
+
+        <CallPendingLeadsCard :agent-id="filters.agentId" />
 
         <CallContactabilityCard
           :since="rangeSince"
