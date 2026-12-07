@@ -13,22 +13,27 @@ class CallAnalysis::SpeakerRoleIdentifierService < Llm::BaseAiService
     'dando seguimiento', 'te hablo de', 'le hablo de'
   ].freeze
 
-  def initialize(call:, turns:)
+  # fragment: true = un tramo intermedio de una llamada larga (ver
+  # Crm::Aircall::DiarizedTranscriptionService#agent_speakers_by_window). Ahí no hay presentación, así
+  # que la regla de presentación no aplica (el cliente puede decir "gracias, Eunice") y se usa el LLM.
+  def initialize(call:, turns:, fragment: false)
     super()
     @call = call
     @turns = turns
+    @fragment = fragment
   end
 
   def agent_speaker
     speakers = turns.pluck(:speaker).uniq
     return nil if speakers.empty?
+    return llm_agent_speaker(speakers) if fragment
 
     heuristic_agent_speaker(speakers) || llm_agent_speaker(speakers)
   end
 
   private
 
-  attr_reader :call, :turns
+  attr_reader :call, :turns, :fragment
 
   def heuristic_agent_speaker(speakers)
     scores = speakers.index_with { |speaker| intro_score(speaker) }
@@ -76,7 +81,7 @@ class CallAnalysis::SpeakerRoleIdentifierService < Llm::BaseAiService
 
   def system_prompt
     <<~PROMPT
-      Recibes el inicio de una llamada telefónica de ventas inmobiliarias, con hablantes etiquetados
+      Recibes #{fragment ? 'un fragmento intermedio' : 'el inicio'} de una llamada telefónica de ventas inmobiliarias, con hablantes etiquetados
       por letra (A, B, ...). El agente de la inmobiliaria se llama "#{call.accepted_by_agent&.name}" y
       llama por el desarrollo "#{call.inbox&.name}". El agente suele presentarse, decir de qué
       desarrollo llama, hacer preguntas de calificación y ofrecer agendar una visita. El otro

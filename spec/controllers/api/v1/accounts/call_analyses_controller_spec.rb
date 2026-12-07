@@ -152,4 +152,21 @@ RSpec.describe 'Call Analyses API', type: :request do
       expect(response.parsed_body['error']).to eq('not_enough_calls')
     end
   end
+
+  describe 'GET contactability and calibration_queue' do
+    it 'returns contactability by hour and weekday' do
+      get "/api/v1/accounts/#{account.id}/call_analyses/contactability", headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to include('timezone' => 'America/Mexico_City', 'by_hour' => [], 'by_weekday' => [])
+    end
+
+    it 'returns the suggested calibration queue' do
+      analysis = create(:call_analysis, call: call, agent: agent, conversation_status: 'real', outcome_type: 'cita')
+
+      get "/api/v1/accounts/#{account.id}/call_analyses/calibration_queue", headers: administrator.create_new_auth_token, as: :json
+
+      expect(response.parsed_body.pluck('call_analysis_id')).to eq([analysis.id])
+    end
+  end
 end

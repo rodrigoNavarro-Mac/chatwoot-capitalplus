@@ -79,4 +79,27 @@ describe Crm::Aircall::DiarizedTranscriptionService do
 
     expect { described_class.new(call: call).perform }.to raise_error(Faraday::TooManyRequestsError)
   end
+
+  context 'with a long call where the model swaps letters between audio chunks' do
+    let(:segments) do
+      [
+        { 'speaker' => 'B', 'start' => 1.0, 'end' => 5.0, 'text' => 'Hola, habla Eunice del desarrollo Fuego.' },
+        { 'speaker' => 'A', 'start' => 6.0, 'end' => 9.0, 'text' => 'Hola, sí, dime.' },
+        { 'speaker' => 'B', 'start' => 100.0, 'end' => 104.0, 'text' => '¿Qué presupuesto tienes?' },
+        { 'speaker' => 'A', 'start' => 250.0, 'end' => 260.0, 'text' => 'Entonces te agendo el sábado a las once.' },
+        { 'speaker' => 'B', 'start' => 261.0, 'end' => 320.0, 'text' => 'Perfecto, ahí nos vemos.' }
+      ]
+    end
+    let(:window_identifier) { instance_double(CallAnalysis::SpeakerRoleIdentifierService, agent_speaker: 'A') }
+
+    before do
+      allow(CallAnalysis::SpeakerRoleIdentifierService).to receive(:new).with(hash_including(fragment: true)).and_return(window_identifier)
+    end
+
+    it 're-identifies the agent in each later window' do
+      described_class.new(call: call).perform
+
+      expect(call.reload.transcript_segments.pluck('speaker')).to eq(%w[Agente Cliente Agente Agente Cliente])
+    end
+  end
 end

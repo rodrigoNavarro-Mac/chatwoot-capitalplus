@@ -54,6 +54,13 @@ describe CallAnalysis::ConversationGate do
                   seg('Cliente', 'favor,', 'external'))).to eq('voicemail')
   end
 
+  it 'flags the call-screening assistant saying the person is not available' do
+    expect(reason(seg('Cliente', 'Hola, si dejas tu nombre y el motivo de tu llamada, revisaré si esta persona está disponible.', 'external'),
+                  seg('Agente', 'Annelie Suarez de Terraquia', 'agent'),
+                  seg('Cliente', 'Gracias, Suárez. Permanece en la línea. Esta persona no está disponible.', 'external')))
+      .to eq('voicemail')
+  end
+
   it 'lets the call through when a person answers after the call-screening assistant' do
     expect(reason(seg('Cliente', 'Hola, si deseas tu nombre y el motivo de tu llamada, revisaré si esta persona está disponible.', 'external'),
                   seg('Agente', 'Anely Suárez de Fuego Residencial.', 'agent'),

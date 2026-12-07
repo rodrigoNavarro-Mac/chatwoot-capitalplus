@@ -197,6 +197,17 @@ defineExpose({ open });
           >
             {{ humanize(detail.scorecard.reading) }}
           </span>
+          <span
+            v-else-if="detail.scorecard?.brief?.total_score != null"
+            class="text-xs text-n-slate-11"
+          >
+            {{
+              t('CALL_ANALYSIS_DETAIL.SCORECARD.BRIEF', {
+                score: detail.scorecard.brief.total_score,
+                reading: humanize(detail.scorecard.brief.reading),
+              })
+            }}
+          </span>
           <span v-else class="text-xs text-n-slate-11">
             {{ t('CALL_ANALYSIS_DETAIL.SCORECARD.NO_READING') }}
           </span>

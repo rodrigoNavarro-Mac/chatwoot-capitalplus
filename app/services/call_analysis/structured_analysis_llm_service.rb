@@ -8,7 +8,7 @@
 # cualitativos por etapa del scorecard — el total lo calcula CallAnalysis::ScorecardCalculator,
 # para poder re-ponderar sin volver a llamar al modelo.
 class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
-  PROMPT_VERSION = 'v3'.freeze
+  PROMPT_VERSION = 'v4'.freeze
   # Clasificación/extracción, no redacción: temperatura baja para que la misma llamada dé el mismo
   # resultado (Llm::Models.temperature_for la descarta en modelos que no la aceptan).
   ANALYSIS_TEMPERATURE = 0.2
@@ -33,7 +33,7 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
   EXPECTED_KEYS = %w[
     role role_confidence_note conversation_type confidence confidence_reason intent_level
     intent_signals outcome_type outcome_at outcome_evidence qualification_map objections
-    contactability risks presentation_quality scorecard_stages questions_llm_adjusted
+    contactability risks presentation_quality scorecard_stages questions_llm_adjusted is_voicemail brief_stages
   ].freeze
 
   # CALL_ANALYSIS_LLM_MODEL permite subir a un modelo más capaz solo para este análisis (ej.
@@ -67,26 +67,14 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
   def parse_response(content)
     parsed = JSON.parse(sanitize_json_response(content))
     role.apply!(parsed)
-    validate!(parsed)
+    CallAnalysis::AnalysisResponseValidator.validate!(parsed)
     parsed.slice(*EXPECTED_KEYS).merge('objections' => sanitize_objections(parsed['objections']), 'risks' => sanitize_risks(parsed['risks']))
   rescue JSON::ParserError => e
     Rails.logger.error("[CallAnalysis::StructuredAnalysisLlmService] error parseando respuesta: #{e.message}")
     { error: 'invalid_format' }
-  rescue InvalidClassificationError => e
+  rescue CallAnalysis::AnalysisResponseValidator::InvalidClassificationError => e
     Rails.logger.error("[CallAnalysis::StructuredAnalysisLlmService] respuesta incompleta: #{e.message}")
     { error: 'invalid_format' }
-  end
-
-  class InvalidClassificationError < StandardError; end
-
-  # Bloquea solo si falta la clasificación mínima indispensable (rol/tipo/resultado/confianza) —
-  # una objeción o riesgo individual con categoría fuera del vocabulario cerrado se descarta en
-  # #sanitize_objections/#sanitize_risks en vez de invalidar todo el análisis.
-  def validate!(parsed)
-    required = %w[role conversation_type confidence outcome_type]
-    missing = required.select { |key| parsed[key].blank? }
-    raise InvalidClassificationError, "faltan claves: #{missing.join(', ')}" if missing.any?
-    raise InvalidClassificationError, "role inválido: #{parsed['role']}" unless CallAnalysis::ROLES.include?(parsed['role'])
   end
 
   def sanitize_objections(objections)
@@ -176,6 +164,12 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
       - "score": 0 SOLO cuando la etapa sí aplicaba y el agente no la hizo. Nunca uses 0 para "no
         aplica" — eso castiga al agente por algo que no le tocaba.
       NO calcules ni incluyas un total ponderado — eso se calcula fuera de tu respuesta.
+      "brief_stages": SIEMPRE, aunque la llamada sea corta: {"presentacion": 0-100 (se identificó y
+      dijo de dónde llama), "confirma_fecha": 0-100 | null (dejó día y hora concretos; null si no
+      correspondía), "siguiente_paso": 0-100 (quedó claro qué sigue y quién lo hace)}, solo números.
+
+      "is_voicemail": true si en toda la llamada nunca contestó una persona (solo contestadora, buzón
+      o asistente que filtra llamadas, aunque el agente deje recado); si no, false.
 
       CONFIANZA — "confidence" en low/medium/high + "confidence_reason" (string corto). Usa "low"
       cuando la transcripción sea ambigua, falte contexto, o contradigas el role_hint sin evidencia

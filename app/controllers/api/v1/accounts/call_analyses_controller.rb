@@ -42,6 +42,18 @@ class Api::V1::Accounts::CallAnalysesController < Api::V1::Accounts::BaseControl
     render json: V2::Reports::CallAnalysisCalibrationBuilder.new(account: Current.account, range: range, agent_id: params[:agent_id]).build
   end
 
+  # Intentos de llamada vs conversaciones reales por hora y día (CDMX).
+  def contactability
+    render json: V2::Reports::CallContactabilityBuilder.new(
+      account: Current.account, range: range || (30.days.ago..Time.current), agent_id: params[:agent_id], inbox_id: params[:inbox_id]
+    ).build
+  end
+
+  # Muestra variada de llamadas sin revisión humana, para calibrar la IA.
+  def calibration_queue
+    render json: V2::Reports::CallCalibrationQueueBuilder.new(account: Current.account, range: range, agent_id: params[:agent_id]).build
+  end
+
   def coaching
     agent = Current.account.users.find(params.require(:agent_id))
     render json: CallAnalysis::AgentCoachingService.new(account: Current.account, agent: agent, range: range || (30.days.ago..Time.current)).perform

@@ -13,6 +13,11 @@
 class Crm::Aircall::DiarizedTranscriptionService
   DEFAULT_MODEL = 'gpt-4o-transcribe-diarize'.freeze
   REQUEST_TIMEOUT_SECONDS = 900
+  # En llamadas largas el modelo procesa el audio por bloques y puede cruzar las letras A/B entre
+  # bloques (CA#2124, 10 min: desde el minuto 8 los turnos del agente salían como "Cliente"). Por eso,
+  # pasado LONG_CALL_SECONDS, se vuelve a decidir quién es el agente en cada ventana de WINDOW_SECONDS.
+  LONG_CALL_SECONDS = 300
+  WINDOW_SECONDS = 240
   SOURCE = 'openai_diarized'.freeze
 
   def self.enabled?
@@ -67,14 +72,33 @@ class Crm::Aircall::DiarizedTranscriptionService
   end
 
   def persist!(turns)
-    agent_speaker = CallAnalysis::SpeakerRoleIdentifierService.new(call: call, turns: turns).agent_speaker
-    segments = turns.map { |turn| build_segment(turn, agent_speaker) }
+    agent_by_turn = agent_speakers_by_window(turns)
+    segments = turns.each_with_index.map { |turn, index| build_segment(turn, agent_by_turn[index]) }
 
     call.update!(
       transcript_segments: segments,
       transcript: segments.map { |seg| "#{seg['speaker']}: #{seg['text']}" }.join("\n"),
       transcript_source: SOURCE
     )
+  end
+
+  # Letra del agente para cada turno. La primera ventana usa la llamada completa (presentación del
+  # agente); las siguientes se deciden por separado y, si no hay respuesta, heredan la anterior.
+  def agent_speakers_by_window(turns)
+    first = CallAnalysis::SpeakerRoleIdentifierService.new(call: call, turns: turns).agent_speaker
+    return Array.new(turns.size, first) if turns.last[:end_seconds] < LONG_CALL_SECONDS
+
+    current = first
+    turns.chunk_while { |a, b| window(a) == window(b) }.each_with_index.flat_map do |window_turns, index|
+      if index.positive?
+        current = CallAnalysis::SpeakerRoleIdentifierService.new(call: call, turns: window_turns, fragment: true).agent_speaker || current
+      end
+      Array.new(window_turns.size, current)
+    end
+  end
+
+  def window(turn)
+    (turn[:start_seconds] / WINDOW_SECONDS).floor
   end
 
   def build_segment(turn, agent_speaker)

@@ -50,6 +50,18 @@ class CallAnalysesAPI extends ApiClient {
     });
   }
 
+  getContactability({ since, until, agentId, inboxId } = {}) {
+    return axios.get(`${this.url}/contactability`, {
+      params: { since, until, agent_id: agentId, inbox_id: inboxId },
+    });
+  }
+
+  getCalibrationQueue({ since, until, agentId } = {}) {
+    return axios.get(`${this.url}/calibration_queue`, {
+      params: { since, until, agent_id: agentId },
+    });
+  }
+
   getCoaching({ agentId, since, until }) {
     return axios.post(`${this.url}/coaching`, {
       agent_id: agentId,
