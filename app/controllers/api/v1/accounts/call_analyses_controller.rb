@@ -54,6 +54,11 @@ class Api::V1::Accounts::CallAnalysesController < Api::V1::Accounts::BaseControl
     render json: V2::Reports::CallCalibrationQueueBuilder.new(account: Current.account, range: range, agent_id: params[:agent_id]).build
   end
 
+  # Leads nuevos de Zoho (últimas 72 h) que siguen sin ninguna llamada.
+  def pending_lead_calls
+    render json: V2::Reports::PendingLeadCallsBuilder.new(account: Current.account, agent_id: params[:agent_id]).build
+  end
+
   def coaching
     agent = Current.account.users.find(params.require(:agent_id))
     render json: CallAnalysis::AgentCoachingService.new(account: Current.account, agent: agent, range: range || (30.days.ago..Time.current)).perform
