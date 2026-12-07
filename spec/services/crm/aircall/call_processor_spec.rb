@@ -30,6 +30,20 @@ describe Crm::Aircall::CallProcessor do
     expect(call.conversation).to eq(conversation)
   end
 
+  # La burbuja se quedaba en "Outgoing call · Llamando…": el message.created salía sin `call` porque
+  # la llamada se liga al mensaje después.
+  it 're-broadcasts the message once the call is linked, so the bubble gets the final status' do
+    allow(Rails.configuration.dispatcher).to receive(:dispatch).and_call_original
+
+    described_class.new(account: account, call_data: call_data).perform
+
+    call = Call.find_by(provider: :aircall, provider_call_id: '3970535284')
+    expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
+      Events::Types::MESSAGE_UPDATED, anything, hash_including(message: having_attributes(id: call.message_id))
+    )
+    expect(call.message.push_event_data[:call]).to include(status: 'completed')
+  end
+
   # Caso real: lead con número de Texas; Aircall lo formatea con guiones ("+1 903-746-9027") y el
   # contacto quedó guardado con lada mexicana -- las llamadas se descartaban en silencio.
   context 'when raw_digits comes formatted with dashes (US numbers)' do
