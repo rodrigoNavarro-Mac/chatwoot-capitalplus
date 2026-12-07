@@ -13,6 +13,8 @@ import BarChart from 'shared/components/charts/ChartJsBarChart.vue';
 import LineChart from 'shared/components/charts/LineChart.vue';
 import CallAnalysisDetailModal from './components/CallAnalysisDetailModal.vue';
 import CallCoachingModal from './components/CallCoachingModal.vue';
+import CallContactabilityCard from './components/CallContactabilityCard.vue';
+import CallCalibrationQueueCard from './components/CallCalibrationQueueCard.vue';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
 
 const { t } = useI18n();
@@ -100,6 +102,13 @@ const fetchReports = async () => {
     isLoading.value = false;
   }
 };
+
+const rangeSince = computed(() =>
+  hasValidDateRange.value ? toUnixSeconds(filters.value.since) : ''
+);
+const rangeUntil = computed(() =>
+  hasValidDateRange.value ? toUnixSeconds(filters.value.until, true) : ''
+);
 
 // IA vs revisión humana (CallAnalysisReview) en el periodo/agente filtrado.
 const fetchCalibration = async () => {
@@ -450,6 +459,13 @@ const retryAnalysis = async record => {
           />
         </div>
 
+        <CallContactabilityCard
+          :since="rangeSince"
+          :until="rangeUntil"
+          :agent-id="filters.agentId"
+          :inbox-id="filters.inboxId"
+        />
+
         <div
           class="p-5 rounded-xl shadow outline-1 outline outline-n-container bg-n-solid-2 mb-6"
         >
@@ -757,6 +773,13 @@ const retryAnalysis = async record => {
             </div>
           </div>
         </div>
+
+        <CallCalibrationQueueCard
+          :since="rangeSince"
+          :until="rangeUntil"
+          :agent-id="filters.agentId"
+          @open="openDetail"
+        />
 
         <div
           class="p-5 rounded-xl shadow outline-1 outline outline-n-container bg-n-solid-2 mb-6"

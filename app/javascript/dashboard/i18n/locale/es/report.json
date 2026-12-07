@@ -871,7 +871,8 @@
     "OPEN_CONVERSATION": "Abrir conversación",
     "SCORECARD": {
       "TOTAL": "Score total",
-      "NO_READING": "Sin lectura (aplican muy pocas etapas)"
+      "NO_READING": "Sin lectura (aplican muy pocas etapas)",
+      "BRIEF": "Score de llamada corta: {score} ({reading})"
     },
     "QUALIFICATION_MAP": "Mapa de calificación",
     "OBJECTIONS": "Objeciones",
@@ -1031,6 +1032,42 @@
       "HUMAN": "Humano",
       "NOTES": "Notas",
       "STAGE_DIFF_ITEM": "{stage} ±{diff}"
+    },
+    "CONTACTABILITY": {
+      "TITLE": "¿Cuándo contestan?",
+      "DESCRIPTION": "De cada intento de llamada saliente, cuántos terminaron en conversación real (sin contar no contestadas, buzones ni filtros de llamadas). Hora de Ciudad de México. En verde, arriba del promedio del periodo.",
+      "EMPTY": "No hay llamadas salientes en este periodo.",
+      "OVERALL": "{rate}% de los intentos terminó en conversación real ({conversations} de {attempts}).",
+      "BY_HOUR": "Por hora",
+      "BY_WEEKDAY": "Por día",
+      "HOUR_LABEL": "{hour}h",
+      "ROW": "{rate}% de {attempts}",
+      "WEEKDAYS": {
+        "DOM": "Dom",
+        "LUN": "Lun",
+        "MAR": "Mar",
+        "MIE": "Mié",
+        "JUE": "Jue",
+        "VIE": "Vie",
+        "SAB": "Sáb"
+      }
+    },
+    "CALIBRATION_QUEUE": {
+      "TITLE": "Llamadas sugeridas para revisar",
+      "DESCRIPTION": "Muestra variada de llamadas que nadie ha revisado. Con unas 25 revisiones sabremos qué tan acertada es realmente la IA.",
+      "EMPTY": "No quedan llamadas por revisar en este periodo.",
+      "REASON": "Por qué",
+      "CALL_LABEL": "#{id} · {seconds}s",
+      "REVIEW": "Revisar",
+      "BUCKETS": {
+        "CITA": "Agendó cita",
+        "INTENCION_ALTA": "Intención alta",
+        "CONFIANZA_BAJA": "Confianza baja",
+        "SCORE_ALTO": "Score alto",
+        "SCORE_BAJO": "Score bajo",
+        "SIN_CONVERSACION": "Sin conversación",
+        "OTRAS": "Otras"
+      }
     }
   },
   "REVENUE_INTELLIGENCE_REPORTS": {

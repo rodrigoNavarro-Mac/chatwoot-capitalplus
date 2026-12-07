@@ -146,6 +146,39 @@ RSpec.describe CallAnalysis::AnalyzeJob, type: :job do
       stub_llm_response(llm_response)
     end
 
+    context 'when the model recognizes a voicemail the phrase filter missed' do
+      before { stub_llm_response(llm_response.merge('is_voicemail' => true)) }
+
+      it 'records it as voicemail without scorecard' do
+        described_class.perform_now(call.id)
+
+        expect(CallAnalysis.find_by(call: call)).to have_attributes(conversation_status: 'voicemail', confidence: 'low', scorecard: {})
+      end
+    end
+
+    context 'when the full scorecard has no reading (short call)' do
+      before do
+        stages = CallAnalysis::ScorecardConfig.stage_keys('setter').index_with { |_| { 'score' => nil } }.merge('abre' => { 'score' => 90 })
+        stub_llm_response(llm_response.merge('scorecard_stages' => stages,
+                                             'brief_stages' => { 'presentacion' => 90, 'confirma_fecha' => nil, 'siguiente_paso' => 80 }))
+      end
+
+      it 'adds the brief scorecard and keeps total_score empty' do
+        described_class.perform_now(call.id)
+
+        scorecard = CallAnalysis.find_by(call: call).scorecard
+        expect(scorecard['total_score']).to be_nil
+        expect(scorecard['brief']).to include('total_score' => 84.3, 'reading' => 'solido')
+      end
+    end
+
+    it 'enqueues the hot lead alert for a fresh high-intent call without appointment' do
+      call.update!(started_at: 10.minutes.ago)
+      stub_llm_response(llm_response.merge('outcome_type' => 'accion_sin_fecha', 'outcome_at' => nil))
+
+      expect { described_class.perform_now(call.id) }.to have_enqueued_job(CallAnalysis::HotLeadAlertJob)
+    end
+
     it 'completes the analysis, calculates the scorecard, and enqueues the Zoho note' do
       expect { described_class.perform_now(call.id) }.to have_enqueued_job(CallAnalysis::PublishZohoNoteJob)
 

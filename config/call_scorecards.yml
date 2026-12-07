@@ -29,3 +29,14 @@ asesor:
   thresholds:
     solido: 80
     coaching: 60
+
+# Scorecard ligero para llamadas cortas (confirmaciones, "márcame luego") donde el del rol queda sin
+# lectura — ver CallAnalysis::AnalyzeJob#scorecard_for. Se guarda en scorecard['brief'].
+breve:
+  weights:
+    presentacion: 0.30
+    confirma_fecha: 0.30
+    siguiente_paso: 0.40
+  thresholds:
+    solido: 80
+    coaching: 60

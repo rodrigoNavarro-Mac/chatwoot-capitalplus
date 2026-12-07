@@ -119,9 +119,14 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
   end
 
   def persist_result!(record, metrics, result, llm_model)
+    # El modelo reconoce contestadoras que el filtro de frases no conoce (2026-12-07: 3 de 6
+    # conversaciones con confianza baja eran buzones).
+    return persist_no_conversation!(record, metrics, result['role'], 'voicemail') if result['is_voicemail'] == true
+
     record.update!(classification_attributes(result).merge(extraction_attributes(metrics, result, llm_model)))
 
     CallAnalysis::PublishZohoNoteJob.perform_later(record.id) if record.should_publish_zoho_note?
+    CallAnalysis::HotLeadAlertJob.perform_later(record.id) if CallAnalysis::HotLeadAlertService.applies?(record)
   end
 
   def classification_attributes(result)
@@ -146,12 +151,24 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
       risks: result['risks'] || [],
       evidence: evidence(result),
       metrics: metrics,
-      scorecard: CallAnalysis::ScorecardCalculator.new(role: result['role'], stage_scores: stage_scores(result)).calculate,
+      scorecard: scorecard_for(result),
       llm_raw_response: result,
       llm_model: llm_model,
       prompt_version: CallAnalysis::StructuredAnalysisLlmService::PROMPT_VERSION,
       scorecard_config_version: CallAnalysis::ScorecardConfig::VERSION
     }
+  end
+
+  # Si el scorecard del rol queda sin lectura (llamada corta: confirmación, "márcame luego"), se
+  # agrega el scorecard ligero "breve" en scorecard['brief']. total_score sigue nil a propósito: los
+  # promedios por agente comparan solo conversaciones con scorecard completo.
+  def scorecard_for(result)
+    scorecard = CallAnalysis::ScorecardCalculator.new(role: result['role'], stage_scores: stage_scores(result)).calculate
+    brief = result['brief_stages']
+    return scorecard if scorecard[:reading].present? || !brief.is_a?(Hash)
+
+    brief_scores = brief.transform_values { |v| v.is_a?(Hash) ? v['score'] : v }
+    scorecard.merge(brief: CallAnalysis::ScorecardCalculator.new(role: 'breve', stage_scores: brief_scores).calculate)
   end
 
   def stage_scores(result)

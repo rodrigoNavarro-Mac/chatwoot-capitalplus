@@ -884,7 +884,8 @@
     "OPEN_CONVERSATION": "Open conversation",
     "SCORECARD": {
       "TOTAL": "Total score",
-      "NO_READING": "No reading (too few stages apply)"
+      "NO_READING": "No reading (too few stages apply)",
+      "BRIEF": "Short-call score: {score} ({reading})"
     },
     "QUALIFICATION_MAP": "Qualification map",
     "OBJECTIONS": "Objections",
@@ -1044,6 +1045,42 @@
       "HUMAN": "Human",
       "NOTES": "Notes",
       "STAGE_DIFF_ITEM": "{stage} ±{diff}"
+    },
+    "CONTACTABILITY": {
+      "TITLE": "When people pick up",
+      "DESCRIPTION": "Of every outbound call attempt, how many ended in a real conversation (no answer, voicemail and call screening excluded). Mexico City time. Green bars are above the period average.",
+      "EMPTY": "No outbound calls in this period.",
+      "OVERALL": "{rate}% of attempts became a real conversation ({conversations} of {attempts}).",
+      "BY_HOUR": "By hour",
+      "BY_WEEKDAY": "By day",
+      "HOUR_LABEL": "{hour}h",
+      "ROW": "{rate}% of {attempts}",
+      "WEEKDAYS": {
+        "DOM": "Sun",
+        "LUN": "Mon",
+        "MAR": "Tue",
+        "MIE": "Wed",
+        "JUE": "Thu",
+        "VIE": "Fri",
+        "SAB": "Sat"
+      }
+    },
+    "CALIBRATION_QUEUE": {
+      "TITLE": "Suggested calls to review",
+      "DESCRIPTION": "A varied sample of calls nobody has reviewed yet. Reviewing about 25 tells us how accurate the AI really is.",
+      "EMPTY": "Nothing left to review in this period.",
+      "REASON": "Why",
+      "CALL_LABEL": "#{id} · {seconds}s",
+      "REVIEW": "Review",
+      "BUCKETS": {
+        "CITA": "Booked appointment",
+        "INTENCION_ALTA": "High intent",
+        "CONFIANZA_BAJA": "Low confidence",
+        "SCORE_ALTO": "High score",
+        "SCORE_BAJO": "Low score",
+        "SIN_CONVERSACION": "No conversation",
+        "OTRAS": "Other"
+      }
     }
   },
   "REVENUE_INTELLIGENCE_REPORTS": {
