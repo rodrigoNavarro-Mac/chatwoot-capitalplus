@@ -41,6 +41,26 @@ describe CallAnalysis::ConversationGate do
     expect(reason(seg('Transcripción', agent_pitch))).to be_nil
   end
 
+  it 'flags the phone call-screening assistant when nobody picks up' do
+    expect(reason(seg('Cliente', 'Hola, si dejas tu nombre y el motivo de tu llamada, revisaré si esta persona está disponible.', 'external'),
+                  seg('Agente', agent_pitch, 'agent'))).to eq('voicemail')
+  end
+
+  it 'flags a voicemail even when diarization splits the machine voice into fragments' do
+    expect(reason(seg('Cliente', 'Es el servicio de buzón de voz para nueve ocho tres', 'external'),
+                  seg('Agente', 'Hola Alejandro, mi nombre es Eunice', 'agent'),
+                  seg('Cliente', 'Por', 'external'),
+                  seg('Agente', 'Vázquez de Fuego, te busco por tu solicitud de información.', 'agent'),
+                  seg('Cliente', 'favor,', 'external'))).to eq('voicemail')
+  end
+
+  it 'lets the call through when a person answers after the call-screening assistant' do
+    expect(reason(seg('Cliente', 'Hola, si deseas tu nombre y el motivo de tu llamada, revisaré si esta persona está disponible.', 'external'),
+                  seg('Agente', 'Anely Suárez de Fuego Residencial.', 'agent'),
+                  seg('Cliente', 'Ah, sí, ya ves que tengo cita contigo ahorita en la mañana, ¿me mandas la ubicación?', 'external'),
+                  seg('Agente', 'Sí, justo te hablaba para confirmar nuestra cita de las 11.', 'agent'))).to be_nil
+  end
+
   it 'does not flag a long real conversation that mentions a voicemail phrase' do
     turns = Array.new(6) do |i|
       if i.even?

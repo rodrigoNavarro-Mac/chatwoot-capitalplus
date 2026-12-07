@@ -38,12 +38,13 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
 
   # CALL_ANALYSIS_LLM_MODEL permite subir a un modelo más capaz solo para este análisis (ej.
   # gpt-6-sol) sin cambiar el modelo de Captain de toda la instalación.
-  def initialize(account:, call:, project_name:, role_hint:, metrics:)
+  def initialize(account:, call:, project_name:, role_hint:, metrics:, fixed_role: nil)
     super(fallback_model: ENV['CALL_ANALYSIS_LLM_MODEL'].presence)
     @account = account
     @call = call
     @project_name = project_name
     @role_hint = role_hint
+    @fixed_role = fixed_role.presence_in(CallAnalysis::ROLES)
     @metrics = metrics
   end
 
@@ -61,11 +62,12 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
 
   private
 
-  attr_reader :account, :call, :project_name, :role_hint, :metrics
+  attr_reader :account, :call, :project_name, :role_hint, :metrics, :fixed_role
 
   def parse_response(content)
     parsed = JSON.parse(sanitize_json_response(content))
     fill_missing_role!(parsed)
+    force_fixed_role!(parsed)
     validate!(parsed)
     parsed.slice(*EXPECTED_KEYS).merge('objections' => sanitize_objections(parsed['objections']), 'risks' => sanitize_risks(parsed['risks']))
   rescue JSON::ParserError => e
@@ -98,12 +100,29 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
     parsed['role_confidence_note'] = "Rol no indicado por el modelo; se usó #{role_hint ? 'la pista de rol' : 'setter por defecto'}."
   end
 
+  # Rol por persona: el agente tiene rol configurado y ese manda, aunque el modelo opine otra cosa.
+  def force_fixed_role!(parsed)
+    return if fixed_role.blank? || parsed['role'] == fixed_role
+
+    parsed['role_confidence_note'] = "Rol fijo por persona (#{fixed_role}); el modelo sugería #{parsed['role'].presence || 'nada'}."
+    parsed['role'] = fixed_role
+  end
+
   def sanitize_objections(objections)
     Array(objections).select { |o| o.is_a?(Hash) && OBJECTION_CATEGORIES.include?(o['category']) }
   end
 
   def sanitize_risks(risks)
     Array(risks).select { |r| r.is_a?(Hash) && RISK_TYPES.include?(r['type']) }
+  end
+
+  def role_line
+    if fixed_role
+      stages = CallAnalysis::ScorecardConfig.stage_keys(fixed_role).join(', ')
+      return "ROL FIJO: #{fixed_role} (rol del agente que llama; etapas: #{stages})"
+    end
+
+    "role_hint: #{role_hint || 'sin señal clara — decide con la evidencia de la llamada'}"
   end
 
   def stage_keys_hint
@@ -125,6 +144,9 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
       cita realizada, o por el rol habitual del agente que llamó — CONFÍRMALA o CONTRADÍCELA citando evidencia textual. Si la contradices,
       tu campo "confidence" debe bajar a "low" o "medium" y "role_confidence_note" debe explicar
       por qué.
+      EXCEPCIÓN — si el mensaje de usuario trae "ROL FIJO", ese es el rol de la persona que llama por
+      decisión del negocio: úsalo tal cual en "role", evalúa SOLO las etapas de ese rol y no bajes
+      "confidence" por el rol.
 
       TIPOLOGÍA DE CONVERSACIÓN (elige exactamente una, vocabulario cerrado):
       prospeccion_inicial, seguimiento_pre_cita, confirmacion_cita, post_visita, reactivacion.
@@ -209,7 +231,7 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
       Proyecto/desarrollo: #{project_name}
       Fecha real de la llamada (referencia para resolver fechas relativas como "mañana" o "el
       jueves" — nunca inventes un año distinto): #{call_date_reference}
-      role_hint: #{role_hint || 'sin señal clara — decide con la evidencia de la llamada'}
+      #{role_line}
       Métricas objetivas ya calculadas (no las recalcules): #{metrics.to_json}
       #{diarization_note}
 
