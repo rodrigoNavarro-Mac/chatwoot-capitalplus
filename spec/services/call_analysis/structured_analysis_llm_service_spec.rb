@@ -19,8 +19,8 @@ describe CallAnalysis::StructuredAnalysisLlmService do
   end
 
   def analyze(role_hint, fixed_role: nil)
-    described_class.new(account: account, call: call, project_name: 'Fuego', role_hint: role_hint, fixed_role: fixed_role,
-                        metrics: {}).generate
+    described_class.new(account: account, call: call, project_name: 'Fuego', metrics: {},
+                        role: CallAnalysis::AnalysisRole.new(hint: role_hint, fixed: fixed_role)).generate
   end
 
   context 'with a fixed role by person' do

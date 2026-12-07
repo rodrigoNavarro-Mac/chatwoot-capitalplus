@@ -93,8 +93,8 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
     return persist_no_conversation!(record, metrics, resolver.resolve, no_conversation) if no_conversation
 
     service = CallAnalysis::StructuredAnalysisLlmService.new(
-      account: call.account, call: call, project_name: call.inbox.name, role_hint: resolver.resolve,
-      fixed_role: resolver.fixed_role, metrics: metrics
+      account: call.account, call: call, project_name: call.inbox.name, metrics: metrics,
+      role: CallAnalysis::AnalysisRole.new(hint: resolver.resolve, fixed: resolver.fixed_role)
     )
     result = service.generate
 
