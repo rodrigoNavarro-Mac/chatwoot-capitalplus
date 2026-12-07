@@ -47,9 +47,7 @@ class CallAnalysis::PendingLeadFollowupService
       create_private_note(lead)
       flags['alert_24h_at'] = now.iso8601
     end
-    if flags['zoho_task_at'].blank? && (stale || lead.arrived_at < morning_cutoff)
-      flags['zoho_task_at'] = now.iso8601 if create_zoho_task(lead)
-    end
+    flags['zoho_task_at'] = now.iso8601 if flags['zoho_task_at'].blank? && (stale || lead.arrived_at < morning_cutoff) && create_zoho_task(lead)
     save_flags(lead.conversation, flags)
   end
 

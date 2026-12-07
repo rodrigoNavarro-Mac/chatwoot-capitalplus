@@ -27,7 +27,7 @@ class CallAnalysis::PendingLeadCallsQuery
   def leads
     new_lead_arrivals.filter_map do |conversation_id, arrived_at|
       conversation = conversations[conversation_id]
-      next if conversation.blank? || conversation.resolved? || conversation.contact.blank? || conversation.contact.blocked?
+      next unless open_lead?(conversation)
       next if called_since?(conversation.contact_id, arrived_at)
 
       Lead.new(conversation: conversation, arrived_at: arrived_at)
@@ -54,6 +54,10 @@ class CallAnalysis::PendingLeadCallsQuery
 
   def conversations
     @conversations ||= Conversation.where(id: new_lead_arrivals.keys).includes(:contact, :assignee).index_by(&:id)
+  end
+
+  def open_lead?(conversation)
+    conversation.present? && !conversation.resolved? && conversation.contact.present? && !conversation.contact.blocked?
   end
 
   def called_since?(contact_id, arrived_at)
