@@ -40,8 +40,8 @@ class V2::Reports::CallContactabilityBuilder
     end
   end
 
-  def tally(rows, &key)
-    rows.group_by(&key).sort_by { |k, _| key_order(k) }.map do |bucket, items|
+  def tally(rows, &)
+    rows.group_by(&).sort_by { |k, _| key_order(k) }.map do |bucket, items|
       conversations = items.count { |row| row[:conversation] }
       { bucket: bucket, attempts: items.size, conversations: conversations, rate: (conversations * 100.0 / items.size).round(1) }
     end

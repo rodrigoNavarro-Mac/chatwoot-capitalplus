@@ -19,6 +19,7 @@ describe CallAnalysis::HotLeadAlertService do
   let(:tasks_client) { instance_double(Crm::Zoho::Api::TasksClient, create: {}) }
 
   before do
+    account.enable_features!('crm_integration')
     create(:integrations_hook, :zoho_crm, account: account, status: 'enabled')
     allow(Crm::Zoho::Api::TasksClient).to receive(:new).and_return(tasks_client)
   end
