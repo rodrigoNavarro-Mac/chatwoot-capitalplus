@@ -58,7 +58,7 @@ class Crm::Aircall::CallProcessor
     previous_waiting_since = conversation.waiting_since
 
     message = Voice::CallMessageBuilder.new(call).perform!
-    call.update!(message_id: message.id) if call.message_id != message.id
+    link_call_to_message!(call, message)
 
     return unless message.previously_new_record?
     return if previous_last_activity_at.blank? || message.created_at >= previous_last_activity_at
@@ -66,6 +66,19 @@ class Crm::Aircall::CallProcessor
     # rubocop:disable Rails/SkipsModelValidations
     conversation.update_columns(last_activity_at: previous_last_activity_at, waiting_since: previous_waiting_since)
     # rubocop:enable Rails/SkipsModelValidations
+  end
+
+  # El evento en vivo "message.created" sale ANTES de ligar la llamada al mensaje, así que llega al
+  # navegador sin `call` y la burbuja muestra "Outgoing call · Llamando…" hasta recargar la página
+  # (Aircall no manda actualizaciones de estatus después, a diferencia de Twilio/WhatsApp). Al ligarla
+  # se reenvía el mensaje para que el navegador reciba el estatus final.
+  def link_call_to_message!(call, message)
+    return if call.message_id == message.id
+
+    call.update!(message_id: message.id)
+    # Instancia nueva a propósito: recargar `message` borraría previously_new_record?, que usa
+    # create_message_without_corrupting_conversation_activity! para no rebobinar la actividad.
+    Message.find(message.id).send_update_event
   end
 
   # Aircall formatea raw_digits según el país del número: con espacios para México
