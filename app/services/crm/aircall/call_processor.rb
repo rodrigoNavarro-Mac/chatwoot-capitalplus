@@ -76,7 +76,9 @@ class Crm::Aircall::CallProcessor
     return if call.message_id == message.id
 
     call.update!(message_id: message.id)
-    message.reload.send_update_event
+    # Instancia nueva a propósito: recargar `message` borraría previously_new_record?, que usa
+    # create_message_without_corrupting_conversation_activity! para no rebobinar la actividad.
+    Message.find(message.id).send_update_event
   end
 
   # Aircall formatea raw_digits según el país del número: con espacios para México
