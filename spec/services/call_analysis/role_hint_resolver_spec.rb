@@ -26,11 +26,26 @@ describe CallAnalysis::RoleHintResolver do
     expect(described_class.new(call: call).resolve).to be_nil
   end
 
-  it 'says asesor once a previous appointment already happened, even for a setter' do
-    account.update!(settings: account.settings.to_h.merge('call_analysis_agent_roles' => { agent.id.to_s => 'setter' }))
-    earlier = create(:call, account: account, conversation: conversation, contact: contact, provider: :aircall)
-    create(:call_analysis, call: earlier, account: account, outcome_type: 'cita', outcome_at: 2.days.ago)
+  context 'when a previous appointment already happened' do
+    before do
+      earlier = create(:call, account: account, conversation: conversation, contact: contact, provider: :aircall)
+      create(:call_analysis, call: earlier, account: account, outcome_type: 'cita', outcome_at: 2.days.ago)
+    end
 
-    expect(described_class.new(call: call).resolve).to eq('asesor')
+    it 'says asesor for agents without a configured role (temporal rule)' do
+      expect(described_class.new(call: call).resolve).to eq('asesor')
+    end
+
+    it 'keeps the configured role of the person, which is fixed' do
+      account.update!(settings: account.settings.to_h.merge('call_analysis_agent_roles' => { agent.id.to_s => 'setter' }))
+      resolver = described_class.new(call: call)
+
+      expect(resolver.resolve).to eq('setter')
+      expect(resolver.fixed_role).to eq('setter')
+    end
+  end
+
+  it 'has no fixed role for agents without configuration' do
+    expect(described_class.new(call: call).fixed_role).to be_nil
   end
 end

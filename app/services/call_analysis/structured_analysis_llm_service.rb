@@ -38,12 +38,13 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
 
   # CALL_ANALYSIS_LLM_MODEL permite subir a un modelo más capaz solo para este análisis (ej.
   # gpt-6-sol) sin cambiar el modelo de Captain de toda la instalación.
-  def initialize(account:, call:, project_name:, role_hint:, metrics:)
+  # role: CallAnalysis::AnalysisRole (pista + rol fijo por persona).
+  def initialize(account:, call:, project_name:, role:, metrics:)
     super(fallback_model: ENV['CALL_ANALYSIS_LLM_MODEL'].presence)
     @account = account
     @call = call
     @project_name = project_name
-    @role_hint = role_hint
+    @role = role
     @metrics = metrics
   end
 
@@ -61,11 +62,11 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
 
   private
 
-  attr_reader :account, :call, :project_name, :role_hint, :metrics
+  attr_reader :account, :call, :project_name, :role, :metrics
 
   def parse_response(content)
     parsed = JSON.parse(sanitize_json_response(content))
-    fill_missing_role!(parsed)
+    role.apply!(parsed)
     validate!(parsed)
     parsed.slice(*EXPECTED_KEYS).merge('objections' => sanitize_objections(parsed['objections']), 'risks' => sanitize_risks(parsed['risks']))
   rescue JSON::ParserError => e
@@ -86,16 +87,6 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
     missing = required.select { |key| parsed[key].blank? }
     raise InvalidClassificationError, "faltan claves: #{missing.join(', ')}" if missing.any?
     raise InvalidClassificationError, "role inválido: #{parsed['role']}" unless CallAnalysis::ROLES.include?(parsed['role'])
-  end
-
-  # En prod (2026-12-03) el modelo a veces deja "role" vacío y eso tiraba el análisis entero. El rol
-  # es un hecho de calendario/persona (ver RoleHintResolver), así que sin respuesta del modelo se
-  # usa la pista, o setter (la gran mayoría de las llamadas), y se deja constancia.
-  def fill_missing_role!(parsed)
-    return if parsed['role'].present?
-
-    parsed['role'] = role_hint.presence_in(CallAnalysis::ROLES) || 'setter'
-    parsed['role_confidence_note'] = "Rol no indicado por el modelo; se usó #{role_hint ? 'la pista de rol' : 'setter por defecto'}."
   end
 
   def sanitize_objections(objections)
@@ -125,6 +116,9 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
       cita realizada, o por el rol habitual del agente que llamó — CONFÍRMALA o CONTRADÍCELA citando evidencia textual. Si la contradices,
       tu campo "confidence" debe bajar a "low" o "medium" y "role_confidence_note" debe explicar
       por qué.
+      EXCEPCIÓN — si el mensaje de usuario trae "ROL FIJO", ese es el rol de la persona que llama por
+      decisión del negocio: úsalo tal cual en "role", evalúa SOLO las etapas de ese rol y no bajes
+      "confidence" por el rol.
 
       TIPOLOGÍA DE CONVERSACIÓN (elige exactamente una, vocabulario cerrado):
       prospeccion_inicial, seguimiento_pre_cita, confirmacion_cita, post_visita, reactivacion.
@@ -209,7 +203,7 @@ class CallAnalysis::StructuredAnalysisLlmService < Llm::BaseAiService
       Proyecto/desarrollo: #{project_name}
       Fecha real de la llamada (referencia para resolver fechas relativas como "mañana" o "el
       jueves" — nunca inventes un año distinto): #{call_date_reference}
-      role_hint: #{role_hint || 'sin señal clara — decide con la evidencia de la llamada'}
+      #{role.prompt_line}
       Métricas objetivas ya calculadas (no las recalcules): #{metrics.to_json}
       #{diarization_note}
 

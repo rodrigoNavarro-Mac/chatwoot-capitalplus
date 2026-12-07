@@ -88,12 +88,13 @@ class CallAnalysis::AnalyzeJob < ApplicationJob
 
   def analyze!(record, call)
     metrics = Voice::ConversationMetricsCalculator.new(segments: call.transcript_segments).calculate
-    role_hint = CallAnalysis::RoleHintResolver.new(call: call).resolve
+    resolver = CallAnalysis::RoleHintResolver.new(call: call)
     no_conversation = CallAnalysis::ConversationGate.new(segments: call.transcript_segments).reason
-    return persist_no_conversation!(record, metrics, role_hint, no_conversation) if no_conversation
+    return persist_no_conversation!(record, metrics, resolver.resolve, no_conversation) if no_conversation
 
     service = CallAnalysis::StructuredAnalysisLlmService.new(
-      account: call.account, call: call, project_name: call.inbox.name, role_hint: role_hint, metrics: metrics
+      account: call.account, call: call, project_name: call.inbox.name, metrics: metrics,
+      role: CallAnalysis::AnalysisRole.new(hint: resolver.resolve, fixed: resolver.fixed_role)
     )
     result = service.generate
 

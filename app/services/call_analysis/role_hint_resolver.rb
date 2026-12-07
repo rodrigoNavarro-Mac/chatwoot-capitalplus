@@ -5,19 +5,26 @@
 # (outcome_type: "cita") ya haya pasado antes de esta llamada. Si no hay ningún antecedente claro,
 # no fuerza nada — nil deja que el LLM decida solo con el contenido de la llamada.
 #
-# Si no hay cita previa, usa el rol habitual del agente configurado en
-# account.settings['call_analysis_agent_roles'] ({ "<user_id>" => "setter" | "asesor" }). Medido en
-# prod 2026-12-03: las llamadas de los asesores salían como "setter" casi siempre (17 de 19) porque
-# sin cita previa registrada no había ninguna pista.
+# ROL POR PERSONA (decisión de negocio 2026-12-07): si el agente tiene rol configurado en
+# account.settings['call_analysis_agent_roles'] ({ "<user_id>" => "setter" | "asesor" }), ese rol es
+# FIJO (#fixed_role) y gana sobre la regla temporal — un asesor confirmando una cita que aún no sucede
+# se evalúa con el scorecard de asesor. La regla temporal solo aplica a agentes sin rol configurado.
 class CallAnalysis::RoleHintResolver
   def initialize(call:)
     @call = call
   end
 
   def resolve
+    return fixed_role if fixed_role
     return 'asesor' if previous_completed_appointment
 
-    configured_agent_role
+    nil
+  end
+
+  def fixed_role
+    return @fixed_role if defined?(@fixed_role)
+
+    @fixed_role = configured_agent_role
   end
 
   private
