@@ -30,7 +30,8 @@ RSpec.describe Captain::Tools::AskTeamTool, type: :model do
       expect(team_question.expires_at).to be_within(1.minute).of(4.hours.from_now)
       expect(cliq.with { |req| req.body.include?(team_question.reference) && req.body.include?('…2014') }).to have_been_made
       expect(conversation.messages.where(private: true).last.content).to include('Pregunté al equipo')
-      expect(result).to include('permíteme preguntarle al área correspondiente')
+      expect(result).to include('Déjame confirmarlo con el área')
+      expect(result).to include('Do NOT start with "Sí"')
     end
 
     it 'does not ask the same question twice while it is pending' do

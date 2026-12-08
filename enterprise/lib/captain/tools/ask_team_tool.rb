@@ -4,10 +4,14 @@
 # (Captain::TeamQuestions::AnswerService). Si vence el tiempo, pasa a un asesor (TimeoutJob).
 class Captain::Tools::AskTeamTool < Captain::Tools::BasePublicTool
   description 'Ask the sales team (in Zoho Cliq) a question the customer asked that is NOT answered by faq_lookup. ' \
-              'Use it instead of handoff when you lack the information. Write the question in Spanish, self-contained ' \
-              'and generic (no customer name or personal data), e.g. "¿Aceptan pagos a 24 meses en el Lote 25?". ' \
+              'Use it instead of handoff when you lack the information. The question must be FAITHFUL to what the ' \
+              'customer asked: keep their exact key words and meaning (e.g. "efectivo" stays "efectivo", never ' \
+              '"contado"), do not add details, assumptions or interpretations they did not say, and do not include ' \
+              'their name or personal data. Only add the development or lot if it helps context. ' \
+              'Example: customer "Aceptan pago con 100% efectivo?" -> "¿Aceptan pago 100% en efectivo?". ' \
               'Never invent the answer.'
-  parameter :question, type: 'string', description: 'The self-contained question for the team, in Spanish', required: true
+  parameter :question, type: 'string', required: true,
+                       description: "The customer's question in Spanish, faithful to their own words and meaning"
 
   def perform(tool_context, question:)
     conversation = find_conversation(tool_context.state)
@@ -56,9 +60,10 @@ class Captain::Tools::AskTeamTool < Captain::Tools::BasePublicTool
   end
 
   def asked_result
-    'The question was sent to the team. Tell the customer, in your own words and briefly, something like: ' \
-      '"Claro, permíteme preguntarle al área correspondiente. Mientras, ¿tienes otra duda o te gustaría agendar ' \
-      'una visita o una llamada?". Do not invent the answer and do not hand off; the answer will be sent to the ' \
+    'The question was sent to the team. Tell the customer briefly something like: "Déjame confirmarlo con el área ' \
+      'correspondiente y te escribo en cuanto tenga la respuesta. Mientras, ¿tienes otra duda o te gustaría agendar ' \
+      'una visita o una llamada?". Do NOT start with "Sí", "Claro" or anything that sounds like a yes or no to their ' \
+      'question, do not anticipate or invent the answer, and do not hand off; the answer will be sent to the ' \
       'customer automatically when the team replies.'
   end
 

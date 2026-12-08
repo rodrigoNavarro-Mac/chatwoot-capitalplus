@@ -34,6 +34,14 @@ RSpec.describe Captain::TeamQuestions::AnswerService do
     end
   end
 
+  it 'saves the FAQ with the question corrected by the team' do
+    described_class.new(team_question, answer: 'No, solo transferencia.', answered_by: 'Mauricio',
+                                       question: '  ¿Aceptan pago 100% en   efectivo? ').perform
+
+    expect(assistant.responses.last.question).to eq('¿Aceptan pago 100% en efectivo?')
+    expect(team_question.reload.question).to eq('¿Aceptan pago 100% en efectivo?')
+  end
+
   it 'leaves a private note when an advisor already has the conversation' do
     conversation.update!(status: :open)
 
