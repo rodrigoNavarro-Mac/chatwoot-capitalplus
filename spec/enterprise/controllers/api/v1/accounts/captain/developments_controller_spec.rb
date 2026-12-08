@@ -107,4 +107,48 @@ RSpec.describe 'Api::V1::Accounts::Captain::Developments', type: :request do
       expect(AgentBot.exists?(agent_bot.id)).to be(true)
     end
   end
+
+  describe 'POST go_live and rollback' do
+    let(:inbox) { create(:inbox, account: account) }
+    let!(:bot_inbox) { create(:agent_bot_inbox, agent_bot: agent_bot, inbox: inbox) }
+    let(:development) { create(:captain_development, account: account, agent_bot: agent_bot, assistant: assistant) }
+
+    it 'releases the inboxes to the assistant and keeps the flow bot inactive' do
+      post "#{base_url}/#{development.id}/go_live", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(json_response).to include(live: true, inbox_names: [inbox.name])
+      expect(bot_inbox.reload).to be_inactive
+      expect(CaptainInbox.find_by(inbox: inbox).captain_assistant).to eq(assistant)
+      expect(inbox.reload.development_key).to eq('Amura')
+    end
+
+    it 'returns the inboxes to the flow bot' do
+      Captain::Developments::GoLiveService.new(development).go_live!
+
+      post "#{base_url}/#{development.id}/rollback", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(json_response[:live]).to be(false)
+      expect(bot_inbox.reload).to be_active
+      expect(CaptainInbox.exists?(inbox: inbox)).to be(false)
+    end
+
+    it 'refuses to release a sheet without assistant' do
+      development.update!(assistant: nil)
+
+      post "#{base_url}/#{development.id}/go_live", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(json_response[:message]).to include('asistente')
+      expect(bot_inbox.reload).to be_active
+    end
+
+    it 'does not let agents release a sheet' do
+      post "#{base_url}/#{development.id}/go_live", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(bot_inbox.reload).to be_active
+    end
+  end
 end

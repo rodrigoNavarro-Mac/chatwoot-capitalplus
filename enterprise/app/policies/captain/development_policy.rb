@@ -26,4 +26,12 @@ class Captain::DevelopmentPolicy < ApplicationPolicy
   def resync?
     @account_user.administrator?
   end
+
+  def go_live?
+    @account_user.administrator?
+  end
+
+  def rollback?
+    @account_user.administrator?
+  end
 end

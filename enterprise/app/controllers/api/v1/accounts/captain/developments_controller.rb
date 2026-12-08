@@ -1,6 +1,6 @@
 class Api::V1::Accounts::Captain::DevelopmentsController < Api::V1::Accounts::BaseController
   before_action -> { check_authorization(Captain::Development) }
-  before_action :set_development, only: [:show, :update, :destroy, :resync]
+  before_action :set_development, only: [:show, :update, :destroy, :resync, :go_live, :rollback]
 
   def index
     @developments = account_developments.includes(:agent_bot, :assistant, document: :responses).ordered
@@ -25,6 +25,22 @@ class Api::V1::Accounts::Captain::DevelopmentsController < Api::V1::Accounts::Ba
     @development.update_columns(sync_status: :pending) # rubocop:disable Rails/SkipsModelValidations
     @development.enqueue_sync
     render :show
+  end
+
+  # Suelta la ficha a todos los clientes de sus inboxes (deja el bot de flujos inactivo).
+  def go_live
+    Captain::Developments::GoLiveService.new(@development).go_live!
+    render :show
+  rescue Captain::Developments::GoLiveService::Error => e
+    render json: { message: e.message }, status: :unprocessable_entity
+  end
+
+  # Regresa los inboxes de la ficha a su bot de flujos.
+  def rollback
+    Captain::Developments::GoLiveService.new(@development).rollback!
+    render :show
+  rescue Captain::Developments::GoLiveService::Error => e
+    render json: { message: e.message }, status: :unprocessable_entity
   end
 
   # Bots de flujos de la cuenta que todavía no tienen ficha, para crear una nueva.

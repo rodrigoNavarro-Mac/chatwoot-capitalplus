@@ -1894,7 +1894,17 @@
         "ERROR": "No se pudo completar la acción. Intenta de nuevo."
       },
       "SUMMARY": "Bot: {bot} · {faqs} · {sync}",
-      "PILOT_BADGE": "Piloto: {count} teléfono(s)"
+      "PILOT_BADGE": "Piloto: {count} teléfono(s)",
+      "LIVE_BADGE": "En producción",
+      "FLOW_BADGE": "Bot de flujos",
+      "GO_LIVE": "Soltar a todos",
+      "GO_LIVE_TITLE": "Soltar {name} a todos los clientes",
+      "GO_LIVE_CONFIRM": "El agente de IA atenderá a todos los clientes de {inboxes} fuera de horario y el bot de flujos quedará inactivo (no se borra). Puedes regresarlo en cualquier momento.",
+      "GO_LIVE_SUCCESS": "Listo: el agente de IA ya atiende a todos los clientes",
+      "ROLLBACK": "Regresar al bot de flujos",
+      "ROLLBACK_TITLE": "Regresar {name} al bot de flujos",
+      "ROLLBACK_CONFIRM": "El bot de flujos volverá a atender a todos los clientes de {inboxes}. El agente de IA solo seguirá atendiendo a los teléfonos piloto.",
+      "ROLLBACK_SUCCESS": "Listo: el bot de flujos volvió a atender el inbox"
     }
   }
 }

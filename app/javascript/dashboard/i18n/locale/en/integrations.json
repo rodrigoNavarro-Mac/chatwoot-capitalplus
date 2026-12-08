@@ -2251,7 +2251,17 @@
         "ERROR": "The action could not be completed. Please try again."
       },
       "SUMMARY": "Bot: {bot} · {faqs} · {sync}",
-      "PILOT_BADGE": "Pilot: {count} phone(s)"
+      "PILOT_BADGE": "Pilot: {count} phone(s)",
+      "LIVE_BADGE": "Live",
+      "FLOW_BADGE": "Flow bot",
+      "GO_LIVE": "Release to everyone",
+      "GO_LIVE_TITLE": "Release {name} to all customers",
+      "GO_LIVE_CONFIRM": "The AI agent will handle every customer of {inboxes} outside business hours and the flow bot will be deactivated (not deleted). You can roll back at any time.",
+      "GO_LIVE_SUCCESS": "Done: the AI agent now handles every customer",
+      "ROLLBACK": "Back to flow bot",
+      "ROLLBACK_TITLE": "Return {name} to the flow bot",
+      "ROLLBACK_CONFIRM": "The flow bot will handle every customer of {inboxes} again. The AI agent will keep handling only the pilot phones.",
+      "ROLLBACK_SUCCESS": "Done: the flow bot handles the inbox again"
     }
   }
 }
