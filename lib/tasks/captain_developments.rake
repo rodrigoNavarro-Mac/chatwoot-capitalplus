@@ -20,6 +20,8 @@ module CaptainDevelopmentsTasks
     end
   end
 
+  # Para soltar o regresar todos los inboxes de una ficha, usa el botón en Captain → Desarrollos
+  # (Captain::Developments::GoLiveService). Estas tareas quedan para cambiar un inbox suelto.
   def switch_inbox(inbox, assistant)
     ActiveRecord::Base.transaction do
       # Inactivo y no borrado: Inbox#development_key sigue leyendo el desarrollo del bot.

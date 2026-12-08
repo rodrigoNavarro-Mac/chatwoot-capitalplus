@@ -13,6 +13,14 @@ class CaptainDevelopments extends ApiClient {
   resync(id) {
     return axios.post(`${this.url}/${id}/resync`);
   }
+
+  goLive(id) {
+    return axios.post(`${this.url}/${id}/go_live`);
+  }
+
+  rollback(id) {
+    return axios.post(`${this.url}/${id}/rollback`);
+  }
 }
 
 export default new CaptainDevelopments();

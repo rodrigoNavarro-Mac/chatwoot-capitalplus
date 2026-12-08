@@ -24,6 +24,8 @@ const newBotId = ref('');
 const addDialog = ref(null);
 const editDialog = ref(null);
 const deleteDialog = ref(null);
+const releasing = ref(null);
+const releaseDialog = ref(null);
 let pollTimer = null;
 
 const assistants = useMapGetter('captainAssistants/getRecords');
@@ -163,6 +165,45 @@ const destroyDevelopment = async () => {
   }
 };
 
+// Soltar a todos / regresar al bot de flujos, según el estado actual de la ficha.
+const confirmRelease = development => {
+  releasing.value = development;
+  releaseDialog.value.open();
+};
+
+const releaseParams = computed(() => ({
+  name: releasing.value?.name || '',
+  inboxes: (releasing.value?.inbox_names || []).join(', '),
+}));
+const releaseTitle = computed(() =>
+  releasing.value?.live
+    ? t('CAPTAIN.DEVELOPMENTS.ROLLBACK_TITLE', releaseParams.value)
+    : t('CAPTAIN.DEVELOPMENTS.GO_LIVE_TITLE', releaseParams.value)
+);
+const releaseDescription = computed(() =>
+  releasing.value?.live
+    ? t('CAPTAIN.DEVELOPMENTS.ROLLBACK_CONFIRM', releaseParams.value)
+    : t('CAPTAIN.DEVELOPMENTS.GO_LIVE_CONFIRM', releaseParams.value)
+);
+
+const toggleRelease = async () => {
+  const development = releasing.value;
+  try {
+    const { data } = development.live
+      ? await DevelopmentsAPI.rollback(development.id)
+      : await DevelopmentsAPI.goLive(development.id);
+    replaceDevelopment(data);
+    releaseDialog.value.close();
+    useAlert(
+      development.live
+        ? t('CAPTAIN.DEVELOPMENTS.ROLLBACK_SUCCESS')
+        : t('CAPTAIN.DEVELOPMENTS.GO_LIVE_SUCCESS')
+    );
+  } catch (error) {
+    showError(error);
+  }
+};
+
 const formatTime = timestamp =>
   timestamp ? new Date(timestamp * 1000).toLocaleString() : '—';
 
@@ -228,6 +269,20 @@ onBeforeUnmount(() => clearTimeout(pollTimer));
               </span>
             </div>
             <span
+              class="px-2 py-0.5 text-xs font-medium rounded-md"
+              :class="
+                development.live
+                  ? 'bg-n-teal-3 text-n-teal-11'
+                  : 'bg-n-slate-3 text-n-slate-11'
+              "
+            >
+              {{
+                development.live
+                  ? t('CAPTAIN.DEVELOPMENTS.LIVE_BADGE')
+                  : t('CAPTAIN.DEVELOPMENTS.FLOW_BADGE')
+              }}
+            </span>
+            <span
               v-if="development.pilot_phone_numbers?.length"
               class="px-2 py-0.5 text-xs font-medium rounded-md bg-n-amber-3 text-n-amber-11"
             >
@@ -278,6 +333,18 @@ onBeforeUnmount(() => clearTimeout(pollTimer));
                 faded
                 slate
                 @click="openEdit(development)"
+              />
+              <Button
+                :label="
+                  development.live
+                    ? t('CAPTAIN.DEVELOPMENTS.ROLLBACK')
+                    : t('CAPTAIN.DEVELOPMENTS.GO_LIVE')
+                "
+                sm
+                faded
+                :teal="!development.live"
+                :amber="development.live"
+                @click="confirmRelease(development)"
               />
               <Button
                 :label="t('CAPTAIN.DEVELOPMENTS.RESYNC')"
@@ -333,6 +400,19 @@ onBeforeUnmount(() => clearTimeout(pollTimer));
           @cancel="editDialog.close()"
         />
       </Dialog>
+
+      <Dialog
+        ref="releaseDialog"
+        type="alert"
+        :title="releaseTitle"
+        :description="releaseDescription"
+        :confirm-button-label="
+          releasing?.live
+            ? t('CAPTAIN.DEVELOPMENTS.ROLLBACK')
+            : t('CAPTAIN.DEVELOPMENTS.GO_LIVE')
+        "
+        @confirm="toggleRelease"
+      />
 
       <Dialog
         ref="deleteDialog"

@@ -127,7 +127,11 @@ Rails.application.routes.draw do
               post :test, on: :collection
             end
             resources :developments do
-              post :resync, on: :member
+              member do
+                post :resync
+                post :go_live
+                post :rollback
+              end
               get :available_bots, on: :collection
             end
             resources :mcp_servers, only: [:index, :show, :create, :update, :destroy] do
