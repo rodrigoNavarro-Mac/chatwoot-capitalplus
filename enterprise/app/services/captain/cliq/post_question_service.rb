@@ -48,12 +48,16 @@ class Captain::Cliq::PostQuestionService
 
   private
 
+  # Primero lo que escribió el cliente, tal cual: es lo que el equipo debe contestar. El resumen del agente
+  # es la pregunta con la que se guarda la FAQ, y se puede corregir en el formulario de Cliq.
   def message_text
-    lines = ["*Pregunta:* #{@team_question.question}"]
+    lines = []
     lines << "*El cliente escribió:* \"#{last_customer_message.truncate(300)}\"" if last_customer_message.present?
+    lines << "*Resumen del agente:* #{@team_question.question}"
     lines << "*Cliente:* #{contact_label}"
     lines << "*Responder antes de:* #{expires_label} (después pasa a un asesor)"
-    lines << 'La respuesta se le envía al cliente tal cual y se guarda como FAQ del desarrollo.'
+    lines << 'Responde lo que preguntó el cliente: la respuesta se le envía tal cual y se guarda como FAQ. ' \
+             'Si el resumen del agente no es fiel, corrígelo en el formulario.'
     lines << "Ref: #{@team_question.reference}"
     lines.join("\n")
   end

@@ -15,11 +15,14 @@ class Captain::TeamQuestions::AnswerService
   end
 
   MAX_ANSWER_LENGTH = 2000
+  MAX_QUESTION_LENGTH = 255
 
-  def initialize(team_question, answer:, answered_by: nil)
+  # `question` es opcional: la corrección que hace el equipo a la pregunta antes de guardarla como FAQ.
+  def initialize(team_question, answer:, answered_by: nil, question: nil)
     @team_question = team_question
     @answer = answer.to_s.strip
     @answered_by = answered_by.to_s.strip.presence
+    @question = question.to_s.squish.truncate(MAX_QUESTION_LENGTH).presence
   end
 
   def perform
@@ -45,6 +48,7 @@ class Captain::TeamQuestions::AnswerService
   end
 
   def save_answer
+    @team_question.update!(question: @question) if @question
     faq = @team_question.assistant.responses.create!(
       question: @team_question.question, answer: @answer, documentable: conversation
     )

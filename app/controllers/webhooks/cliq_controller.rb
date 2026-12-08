@@ -1,7 +1,7 @@
 # Recibe la respuesta del equipo a una pregunta del agente de IA. La llama el formulario
 # "Responder" del bot de Zoho Cliq (docs/captain-cliq-bot.md) con:
 #   header X-Chatwoot-Secret: <CAPTAIN_CLIQ_INBOUND_SECRET>
-#   JSON { "reference": "Q-xxxxxxxxxx", "answer": "...", "answered_by": "Nombre" }
+#   JSON { "reference": "Q-xxxxxxxxxx", "answer": "...", "answered_by": "Nombre", "question": "(opcional) pregunta corregida" }
 # Responde { message } con un texto corto que la función de Cliq le muestra a quien respondió.
 class Webhooks::CliqController < ActionController::API
   before_action :verify_secret!
@@ -14,8 +14,8 @@ class Webhooks::CliqController < ActionController::API
       return render json: { message: '❌ Captain no está disponible.' }, status: :service_unavailable
     end
 
-    result = Captain::TeamQuestions::AnswerService.new(team_question, answer: params[:answer],
-                                                                      answered_by: params[:answered_by]).perform
+    result = Captain::TeamQuestions::AnswerService.new(team_question, answer: params[:answer], answered_by: params[:answered_by],
+                                                                      question: params[:question]).perform
     render json: { message: result.message }, status: response_status(result)
   end
 

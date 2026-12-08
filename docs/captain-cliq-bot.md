@@ -61,10 +61,11 @@ Cliente ──► Agente (Captain) ──faq_lookup: no está──► tool ask_
      "type": "form",
      "title": "Responder duda del agente",
      "name": "respuestaduda",
-     "hint": "Escribe la respuesta tal como se le enviará al cliente.",
+     "hint": "Contesta lo que escribió el cliente. La respuesta se le envía tal cual y se guarda como FAQ.",
      "button_label": "Enviar al cliente",
      "inputs": {
        {"type": "textarea", "name": "respuesta", "label": "Respuesta", "placeholder": "Ej. Sí, aceptamos pagos hasta 24 meses con 30% de enganche.", "mandatory": true, "max_length": "2000"},
+       {"type": "text", "name": "pregunta", "label": "Corregir la pregunta (opcional)", "placeholder": "Solo si el resumen del agente cambió lo que preguntó el cliente", "mandatory": false, "max_length": "255"},
        {"type": "hidden", "name": "referencia", "value": ref}
      },
      "action": {"type": "invoke.function", "name": "respuestaduda"}
@@ -78,6 +79,10 @@ Cliente ──► Agente (Captain) ──faq_lookup: no está──► tool ask_
    valores = form.get("values");
    nombre = (user.get("first_name") + " " + user.get("last_name")).trim();
    cuerpo = {"reference": valores.get("referencia"), "answer": valores.get("respuesta"), "answered_by": nombre};
+   if(valores.get("pregunta") != null && valores.get("pregunta").trim() != "")
+   {
+     cuerpo.put("question", valores.get("pregunta").trim());
+   }
    resp = invokeurl
    [
      url: "https://chat.capitalplus.mx/webhooks/cliq/team_answers"
@@ -87,12 +92,20 @@ Cliente ──► Agente (Captain) ──faq_lookup: no está──► tool ask_
      detailed: true
    ];
    codigo = resp.get("responseCode");
-   mensaje = resp.get("responseText").toMap().get("message");
-   if(mensaje == null)
+   mensaje = "No se pudo enviar la respuesta (código " + codigo + ").";
+   if(resp.get("responseText") != null)
    {
-     mensaje = "No se pudo enviar la respuesta (código " + codigo + ").";
+     respuesta = resp.get("responseText").toMap();
+     if(respuesta.get("message") != null)
+     {
+       mensaje = respuesta.get("message");
+     }
    }
-   estado = if(codigo == 200, "success", "failure");
+   estado = "failure";
+   if(codigo == 200)
+   {
+     estado = "success";
+   }
    return {"type": "banner", "text": mensaje, "status": estado};
    ```
 
