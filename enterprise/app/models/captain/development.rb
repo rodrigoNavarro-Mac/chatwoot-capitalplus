@@ -45,11 +45,14 @@ class Captain::Development < ApplicationRecord
     'maps_url' => 'Ubicación en mapa'
   }.freeze
   TIPOLOGIA_FIELDS = %w[nombre m2 precio].freeze
+  TEAM_QUESTION_TIMEOUT_RANGE = (5..4320) # 5 minutos a 3 días
 
   belongs_to :account
   belongs_to :agent_bot, inverse_of: :captain_development
   belongs_to :assistant, class_name: 'Captain::Assistant', optional: true
   belongs_to :document, class_name: 'Captain::Document', optional: true
+  belongs_to :handoff_assignee, class_name: 'User', optional: true
+  has_many :team_questions, class_name: 'Captain::TeamQuestion', dependent: :nullify
 
   enum :sync_status, { pending: 0, synced: 1, failed: 2 }, prefix: :sync
 
@@ -59,12 +62,34 @@ class Captain::Development < ApplicationRecord
   validate :extra_details_shape
   validate :knowledge_within_limit
   validate :pilot_phone_numbers_format
+  validate :handoff_assignee_belongs_to_account
+  validates :team_question_timeout_minutes, inclusion: { in: TEAM_QUESTION_TIMEOUT_RANGE }
 
   before_validation :ensure_account_id
   after_commit :enqueue_sync, on: [:create, :update], if: :knowledge_changed?
   after_destroy_commit :destroy_document
 
   scope :ordered, -> { order(:id) }
+
+  # El desarrollo que atiende una conversación: el del bot de flujos del inbox (también cuando ese bot
+  # ya quedó inactivo tras el corte a Captain) y, si no hay, el primero del asistente.
+  def self.for_conversation(conversation, assistant: nil)
+    development = conversation&.inbox&.agent_bot&.captain_development
+    return development if development.present?
+    return if assistant.blank?
+
+    where(assistant_id: assistant.id).ordered.first
+  end
+
+  # Preguntar al equipo en Cliq solo si algún desarrollo del asistente lo tiene activo y Cliq está configurado.
+  def self.team_questions_available_for?(assistant)
+    exists?(assistant_id: assistant.id, active: true, team_questions_enabled: true) &&
+      Captain::Cliq::PostQuestionService.configured?
+  end
+
+  def team_questions_available?
+    active? && team_questions_enabled? && Captain::Cliq::PostQuestionService.configured?
+  end
 
   def name
     bot_variables_raw['desarrollo'].presence || agent_bot&.name
@@ -182,6 +207,12 @@ class Captain::Development < ApplicationRecord
   def pilot_phone_numbers_format
     invalid = pilot_phone_numbers.reject { |number| number.gsub(/\D/, '').length >= 10 }
     errors.add(:pilot_phone_numbers, "inválidos: #{invalid.join(', ')}") if invalid.any?
+  end
+
+  def handoff_assignee_belongs_to_account
+    return if handoff_assignee.blank? || account&.users&.exists?(handoff_assignee.id)
+
+    errors.add(:handoff_assignee, :invalid)
   end
 
   def knowledge_within_limit

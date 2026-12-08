@@ -228,6 +228,16 @@
   display_title: 'Embedding Model (optional)'
   description: 'The embedding model configured for use in Captain AI. Default: text-embedding-3-small'
   locked: false
+- name: CAPTAIN_CLIQ_POST_URL
+  display_title: 'Zoho Cliq: URL para publicar preguntas'
+  description: 'URL de la API de Cliq para publicar en el canal del equipo como bot, con su zapikey. Ej: https://cliq.zoho.com/api/v2/channelsbyname/dudasbot/message?bot_unique_name=asesorbot&zapikey=XXXX'
+  locked: false
+  type: secret
+- name: CAPTAIN_CLIQ_INBOUND_SECRET
+  display_title: 'Zoho Cliq: secreto del webhook de respuestas'
+  description: 'Secreto compartido que el formulario de Cliq manda en el header X-Chatwoot-Secret al responder una pregunta.'
+  locked: false
+  type: secret
 - name: CAPTAIN_OPENROUTER_API_KEY
   display_title: 'OpenRouter API Key'
   description: 'The OpenRouter API key used by Captain Classifier and conversation monitors.'

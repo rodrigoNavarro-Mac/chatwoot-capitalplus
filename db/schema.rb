@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_03_130000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_07_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -698,10 +698,14 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "pilot_phone_numbers", default: [], null: false, array: true
+    t.boolean "team_questions_enabled", default: false, null: false
+    t.integer "team_question_timeout_minutes", default: 240, null: false
+    t.bigint "handoff_assignee_id"
     t.index ["account_id"], name: "index_captain_developments_on_account_id"
     t.index ["agent_bot_id"], name: "index_captain_developments_on_agent_bot_id", unique: true
     t.index ["assistant_id"], name: "index_captain_developments_on_assistant_id"
     t.index ["document_id"], name: "index_captain_developments_on_document_id"
+    t.index ["handoff_assignee_id"], name: "index_captain_developments_on_handoff_assignee_id"
   end
 
   create_table "captain_documents", force: :cascade do |t|
@@ -833,6 +837,32 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_130000) do
     t.index ["assistant_id", "enabled"], name: "index_captain_scenarios_on_assistant_id_and_enabled"
     t.index ["assistant_id"], name: "index_captain_scenarios_on_assistant_id"
     t.index ["enabled"], name: "index_captain_scenarios_on_enabled"
+  end
+
+  create_table "captain_team_questions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "assistant_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "development_id"
+    t.bigint "assistant_response_id"
+    t.text "question", null: false
+    t.text "answer"
+    t.string "answered_by"
+    t.string "token", null: false
+    t.integer "status", default: 0, null: false
+    t.integer "delivery", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "answered_at"
+    t.string "last_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_captain_team_questions_on_account_id"
+    t.index ["assistant_id"], name: "index_captain_team_questions_on_assistant_id"
+    t.index ["assistant_response_id"], name: "index_captain_team_questions_on_assistant_response_id"
+    t.index ["conversation_id", "status"], name: "index_captain_team_questions_on_conversation_id_and_status"
+    t.index ["conversation_id"], name: "index_captain_team_questions_on_conversation_id"
+    t.index ["development_id"], name: "index_captain_team_questions_on_development_id"
+    t.index ["token"], name: "index_captain_team_questions_on_token", unique: true
   end
 
   create_table "categories", force: :cascade do |t|
@@ -2700,6 +2730,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_130000) do
   add_foreign_key "captain_developments", "agent_bots"
   add_foreign_key "captain_developments", "captain_assistants", column: "assistant_id", on_delete: :nullify
   add_foreign_key "captain_developments", "captain_documents", column: "document_id", on_delete: :nullify
+  add_foreign_key "captain_developments", "users", column: "handoff_assignee_id", on_delete: :nullify
+  add_foreign_key "captain_team_questions", "accounts"
+  add_foreign_key "captain_team_questions", "captain_assistant_responses", column: "assistant_response_id", on_delete: :nullify
+  add_foreign_key "captain_team_questions", "captain_assistants", column: "assistant_id", on_delete: :cascade
+  add_foreign_key "captain_team_questions", "captain_developments", column: "development_id", on_delete: :nullify
+  add_foreign_key "captain_team_questions", "conversations", on_delete: :cascade
   add_foreign_key "conversation_monitor_daily_usages", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "conversation_monitors", column: "monitor_id", on_delete: :cascade

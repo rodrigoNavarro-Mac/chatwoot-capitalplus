@@ -883,6 +883,7 @@ Rails.application.routes.draw do
   post 'webhooks/shopify/accounts/:account_id', to: 'webhooks/shopify#events'
   post 'webhooks/stripe_app', to: 'webhooks/stripe_app#events'
   post 'webhooks/shopify', to: 'webhooks/shopify#events'
+  post 'webhooks/cliq/team_answers', to: 'webhooks/cliq#team_answer'
   post 'webhooks/zoho_crm/:account_id', to: 'webhooks/zoho_crm#process_payload'
   post 'webhooks/zoho_crm/:account_id/send_template', to: 'webhooks/zoho_crm#send_template'
   post 'webhooks/zoho_crm/:account_id/generate_quote', to: 'webhooks/zoho_crm#generate_quote'

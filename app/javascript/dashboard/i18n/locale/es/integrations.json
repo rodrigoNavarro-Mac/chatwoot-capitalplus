@@ -1875,7 +1875,16 @@
         "CANCEL": "Cancelar",
         "PILOT": "Piloto (teléfonos de prueba)",
         "PILOT_HELP": "Mientras el inbox siga con su bot de flujos, solo estos teléfonos los atiende el agente de IA; el resto sigue con el flujo. Uno por línea, con o sin lada.",
-        "PILOT_PLACEHOLDER": "+52 55 1234 5678"
+        "PILOT_PLACEHOLDER": "+52 55 1234 5678",
+        "TEAM_QUESTIONS": "Preguntar al equipo y handoff",
+        "TEAM_QUESTIONS_ENABLED": "Preguntar al equipo en Zoho Cliq cuando el agente no sepa la respuesta",
+        "TEAM_QUESTIONS_HELP": "El agente publica la pregunta en Cliq y sigue atendiendo al cliente. La respuesta del equipo se le envía al cliente y se guarda como FAQ. Si nadie responde a tiempo, la conversación pasa a un asesor.",
+        "CLIQ_NOT_CONFIGURED": "Cliq aún no está configurado (Super Admin → Captain: CAPTAIN_CLIQ_POST_URL y CAPTAIN_CLIQ_INBOUND_SECRET). Mientras tanto el agente pasa la conversación a un asesor como antes.",
+        "TIMEOUT_HOURS": "Tiempo límite para que responda el equipo (horas)",
+        "TIMEOUT_INVALID": "Entre 5 minutos y 72 horas",
+        "HANDOFF_ASSIGNEE": "Asignar los handoffs a",
+        "HANDOFF_ASSIGNEE_PLACEHOLDER": "Nadie (auto-asignación del inbox)",
+        "HANDOFF_ASSIGNEE_HELP": "Cuando el agente pasa la conversación y la auto-asignación no encuentra a nadie en línea, se asigna a esta persona."
       },
       "API": {
         "SAVE_SUCCESS": "Guardado. El agente aprenderá los cambios en aprox. 1 minuto.",
