@@ -49,3 +49,8 @@
   title: 'Register Opt-out'
   description: 'Mark the lead as not interested, exclude it from campaigns and close the conversation'
   icon: 'dismiss-circle'
+
+- id: ask_team
+  title: 'Ask the Team'
+  description: 'Ask the sales team in Zoho Cliq a question the assistant cannot answer; the reply is sent to the customer and saved as an FAQ'
+  icon: 'search'

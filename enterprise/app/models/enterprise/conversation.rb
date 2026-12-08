@@ -48,6 +48,15 @@ module Enterprise::Conversation
     end
   end
 
+  # Cuando el agente de IA pasa la conversación a un humano y la auto-asignación no encontró a nadie
+  # en línea, se asigna a la persona fija del desarrollo (Captain::Development#handoff_assignee).
+  def bot_handoff!(dispatch_event: true)
+    was_pending = pending?
+    result = super
+    assign_development_handoff_agent if was_pending && open?
+    result
+  end
+
   def with_captain_activity_context(reason:, reason_type:)
     previous_reason = captain_activity_reason
     previous_reason_type = captain_activity_reason_type
@@ -61,6 +70,15 @@ module Enterprise::Conversation
   end
 
   private
+
+  def assign_development_handoff_agent
+    return if assignee_id.present?
+
+    assignee = inbox.agent_bot&.captain_development&.handoff_assignee
+    update!(assignee: assignee) if assignee
+  rescue StandardError => e
+    ChatwootExceptionTracker.new(e, account: account).capture_exception
+  end
 
   # Auto-assignment, the inbox's or a team's, holds off while an inbound call rings, so the
   # agent who answers gets the conversation

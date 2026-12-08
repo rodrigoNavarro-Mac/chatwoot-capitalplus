@@ -1,9 +1,13 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, onMounted, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useStore } from 'vuex';
+import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 
 const props = defineProps({
   development: { type: Object, required: true },
@@ -11,6 +15,13 @@ const props = defineProps({
 const emit = defineEmits(['save', 'cancel']);
 
 const { t } = useI18n();
+const store = useStore();
+const agents = useMapGetter('agents/getAgents');
+onMounted(() => store.dispatch('agents/get'));
+
+const agentOptions = computed(() =>
+  (agents.value || []).map(agent => ({ value: agent.id, label: agent.name }))
+);
 
 // Mismo orden y etiquetas que Captain::Development::EXTRA_DETAIL_FIELDS (el backend genera el texto final).
 const EXTRA_FIELDS = [
@@ -44,7 +55,18 @@ const form = reactive({
   })),
   notes: props.development.notes || '',
   pilotPhones: (props.development.pilot_phone_numbers || []).join('\n'),
+  teamQuestionsEnabled: Boolean(props.development.team_questions_enabled),
+  // En la UI en horas; el backend guarda minutos.
+  timeoutHours: (props.development.team_question_timeout_minutes || 240) / 60,
+  handoffAssigneeId: props.development.handoff_assignee_id || '',
 });
+
+const timeoutMinutes = computed(() =>
+  Math.round(Number(form.timeoutHours || 0) * 60)
+);
+const isTimeoutInvalid = computed(
+  () => timeoutMinutes.value < 5 || timeoutMinutes.value > 4320
+);
 
 const botVariables = computed(() =>
   Object.entries(props.development.bot_variables || {})
@@ -94,6 +116,10 @@ const fieldLabels = computed(() => ({
 
 const maxLength = computed(() => props.development.max_knowledge_length);
 const isTooLong = computed(() => previewText.value.length > maxLength.value);
+const timeoutMessage = computed(() =>
+  isTimeoutInvalid.value ? t('CAPTAIN.DEVELOPMENTS.FORM.TIMEOUT_INVALID') : ''
+);
+const canSave = computed(() => !isTooLong.value && !isTimeoutInvalid.value);
 
 const save = () => {
   const extraDetails = Object.fromEntries(
@@ -114,6 +140,9 @@ const save = () => {
     extra_details: extraDetails,
     notes: form.notes,
     pilot_phone_numbers: pilotPhoneNumbers,
+    team_questions_enabled: form.teamQuestionsEnabled,
+    team_question_timeout_minutes: timeoutMinutes.value,
+    handoff_assignee_id: form.handoffAssigneeId || null,
   });
 };
 </script>
@@ -219,6 +248,49 @@ const save = () => {
       />
     </section>
 
+    <section class="flex flex-col gap-3">
+      <h3 class="text-sm font-medium text-n-slate-12">
+        {{ t('CAPTAIN.DEVELOPMENTS.FORM.TEAM_QUESTIONS') }}
+      </h3>
+      <label class="flex items-center gap-2 text-sm text-n-slate-12">
+        <Switch v-model="form.teamQuestionsEnabled" />
+        {{ t('CAPTAIN.DEVELOPMENTS.FORM.TEAM_QUESTIONS_ENABLED') }}
+      </label>
+      <p class="text-xs text-n-slate-11">
+        {{ t('CAPTAIN.DEVELOPMENTS.FORM.TEAM_QUESTIONS_HELP') }}
+      </p>
+      <p
+        v-if="form.teamQuestionsEnabled && !development.cliq_configured"
+        class="text-xs text-n-amber-11"
+      >
+        {{ t('CAPTAIN.DEVELOPMENTS.FORM.CLIQ_NOT_CONFIGURED') }}
+      </p>
+      <Input
+        v-model="form.timeoutHours"
+        type="number"
+        step="0.5"
+        min="0.1"
+        :label="t('CAPTAIN.DEVELOPMENTS.FORM.TIMEOUT_HOURS')"
+        :message="timeoutMessage"
+        :message-type="isTimeoutInvalid ? 'error' : 'info'"
+      />
+      <div class="flex flex-col gap-1">
+        <span class="text-sm text-n-slate-12">
+          {{ t('CAPTAIN.DEVELOPMENTS.FORM.HANDOFF_ASSIGNEE') }}
+        </span>
+        <ComboBox
+          v-model="form.handoffAssigneeId"
+          :options="agentOptions"
+          :placeholder="
+            t('CAPTAIN.DEVELOPMENTS.FORM.HANDOFF_ASSIGNEE_PLACEHOLDER')
+          "
+        />
+        <p class="text-xs text-n-slate-11">
+          {{ t('CAPTAIN.DEVELOPMENTS.FORM.HANDOFF_ASSIGNEE_HELP') }}
+        </p>
+      </div>
+    </section>
+
     <section class="flex flex-col gap-2">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-medium text-n-slate-12">
@@ -252,7 +324,7 @@ const save = () => {
       />
       <Button
         :label="t('CAPTAIN.DEVELOPMENTS.FORM.SAVE')"
-        :disabled="isTooLong"
+        :disabled="!canSave"
         @click="save"
       />
     </div>

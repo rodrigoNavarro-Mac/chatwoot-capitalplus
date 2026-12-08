@@ -206,7 +206,9 @@ class Captain::Assistant < ApplicationRecord
   def sales_agent_tools
     return [] unless sales_assistant?
 
-    %w[save_lead_info register_opt_out].map { |tool_id| self.class.resolve_tool_class(tool_id).new(self) }
+    tool_ids = %w[save_lead_info register_opt_out]
+    tool_ids << 'ask_team' if Captain::Development.team_questions_available_for?(self)
+    tool_ids.map { |tool_id| self.class.resolve_tool_class(tool_id).new(self) }
   end
 
   def sales_assistant?
