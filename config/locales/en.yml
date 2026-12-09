@@ -661,6 +661,10 @@ en:
         display: 'Preparing the results'
         get_report: 'Reading the reports'
         get_account_directory: 'Looking up agents, inboxes and teams'
+        get_risk_signals: 'Reading risk signals'
+        get_sales_funnel: 'Reading the sales funnel'
+        get_weekly_ops_report_summary: 'Reading the weekly ops report'
+        get_lead_discard_reasons: 'Reading lead discard reasons'
     documents:
       limit_exceeded: 'Document limit exceeded'
       pdf_format_error: 'must be a PDF file'

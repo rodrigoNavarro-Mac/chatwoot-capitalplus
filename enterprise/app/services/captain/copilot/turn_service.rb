@@ -14,7 +14,10 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
            Captain::Tools::Copilot::GetContactService, Captain::Tools::Copilot::GetArticleService,
            Captain::Tools::Copilot::SearchArticlesService, Captain::Tools::Copilot::SearchContactsService,
            Captain::Tools::Copilot::SearchLinearIssuesService, Captain::Tools::Copilot::GetReportService,
-           Captain::Tools::Copilot::GetAccountDirectoryService].freeze
+           Captain::Tools::Copilot::GetAccountDirectoryService,
+           # Herramientas propias de Revenue Intelligence: sin esto se pierden al activar copilot_workflows.
+           Captain::Tools::Copilot::GetRiskSignalsService, Captain::Tools::Copilot::GetSalesFunnelService,
+           Captain::Tools::Copilot::GetWeeklyOpsReportSummaryService, Captain::Tools::Copilot::GetLeadDiscardReasonsService].freeze
   WORKFLOW_TOOLS = [Captain::Tools::Copilot::GetDataService, Captain::Tools::Copilot::ReviewConversationsService,
                     Captain::Tools::Copilot::ContinueReviewService, Captain::Tools::Copilot::DisplayService,
                     Captain::Tools::Copilot::ActService].freeze
