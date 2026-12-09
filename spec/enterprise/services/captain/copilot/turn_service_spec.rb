@@ -21,6 +21,14 @@ RSpec.describe Captain::Copilot::TurnService do
     expect(prompt).not_to include('[Identity]')
   end
 
+  it 'keeps the Revenue Intelligence tools next to the workflow tools for administrators' do
+    names = service.instance_variable_get(:@tools).map(&:name)
+
+    expect(names).to include('get_data', 'review_conversations', 'get_risk_signals', 'get_sales_funnel',
+                             'get_weekly_ops_report_summary', 'get_lead_discard_reasons')
+    expect(names).not_to include('search_conversation')
+  end
+
   it 'sends account problems to Chatwoot support only on Cloud, and to the installation administrator when self-hosted' do
     allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(true)
     cloud = described_class.new(run, run.claim).instance_variable_get(:@messages).first[:content]
