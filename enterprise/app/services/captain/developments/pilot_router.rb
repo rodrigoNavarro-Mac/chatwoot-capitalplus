@@ -6,6 +6,9 @@
 # Los teléfonos piloto son para probar al agente: los atiende a cualquier hora (sin importar la ventana
 # de respuesta del asistente) y, si la conversación ya había pasado a un asesor, el agente la retoma.
 #
+# Al entrar al agente (o al retomarla) la conversación empieza con historial limpio: el agente no ve los
+# menús, plantillas y handoffs viejos del bot de flujos, que lo confundían (p. ej. "3️⃣ Hablar con un asesor").
+#
 # Devuelve true si el mensaje quedó en manos de Captain (el flujo no debe procesarlo).
 class Captain::Developments::PilotRouter
   def self.route(agent_bot, message)
@@ -21,7 +24,9 @@ class Captain::Developments::PilotRouter
   def route
     return false unless pilot_conversation?
 
+    fresh_start = !@conversation.pending? || history_start_id.blank?
     retake_conversation unless @conversation.pending?
+    start_history_here if fresh_start
     Rails.logger.info("[Captain::Developments::PilotRouter] conv ##{@conversation.id} → asistente #{assistant.id}")
     Captain::Conversation::ResponseSchedulerService.new(message: @message, assistant: assistant).perform
     true
@@ -44,6 +49,15 @@ class Captain::Developments::PilotRouter
 
   def pilot_development?
     development.present? && development.active? && development.assistant.present?
+  end
+
+  def history_start_id
+    @conversation.additional_attributes.to_h[Captain::Conversation::MessageHistoryBuilderService::HISTORY_START_KEY]
+  end
+
+  def start_history_here
+    key = Captain::Conversation::MessageHistoryBuilderService::HISTORY_START_KEY
+    @conversation.update!(additional_attributes: @conversation.additional_attributes.to_h.merge(key => @message.id))
   end
 
   # La conversación piloto estaba con un asesor (handoff) o cerrada: el agente la vuelve a tomar.
