@@ -9,6 +9,7 @@ class Captain::Conversation::ResponseSchedulerService
   end
 
   def perform
+    start_history_for_sales_assistant
     wait_time = attachment_wait_time
     return Captain::Conversation::ResponseBuilderJob.perform_later(*job_args) if wait_time.zero?
 
@@ -16,6 +17,18 @@ class Captain::Conversation::ResponseSchedulerService
   end
 
   private
+
+  # Asistentes de ventas (con ficha de desarrollo): la primera vez que atienden una conversación, el agente
+  # la ve desde este mensaje. Así no lee los menús, plantillas y handoffs viejos del bot de flujos, que lo
+  # llevaban a pasar al cliente directo con un asesor. Después conserva todo lo que se platique.
+  def start_history_for_sales_assistant
+    key = Captain::Conversation::MessageHistoryBuilderService::HISTORY_START_KEY
+    attributes = @conversation.additional_attributes.to_h
+    return if attributes[key].present?
+    return unless Captain::Development.exists?(assistant_id: @assistant.id)
+
+    @conversation.update!(additional_attributes: attributes.merge(key => @message.id))
+  end
 
   def job_args
     [@conversation, @assistant, @message.id]
