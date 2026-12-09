@@ -19,7 +19,7 @@ RSpec.describe Captain::Playground::Configuration do
 
       expect(configuration.scenarios).to eq([enabled_scenario])
       expect(configuration.response_guidelines).to eq(['Saved guideline'])
-      expect(configuration.guardrails).to eq(['Saved guardrail'])
+      expect(configuration.guardrails).to eq(Captain::StandardGuardrails::LIST + ['Saved guardrail'])
     end
 
     it 'includes selected disabled scenarios and replaces the saved rules' do
