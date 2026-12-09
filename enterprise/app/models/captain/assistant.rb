@@ -16,7 +16,7 @@
 #
 #  index_captain_assistants_on_account_id  (account_id)
 #
-class Captain::Assistant < ApplicationRecord
+class Captain::Assistant < ApplicationRecord # rubocop:disable Metrics/ClassLength
   DESCRIPTION_LENGTH_LIMIT = 500
   CITATION_SOURCES_STATE_KEY = :captain_v2_citation_sources
   AUTO_RESOLVE_MODES = %w[disabled legacy evaluated].freeze
@@ -30,6 +30,7 @@ class Captain::Assistant < ApplicationRecord
   include Concerns::CaptainToolsHelpers
   include Concerns::Agentable
   include Concerns::AssistantToolCatalog
+  include Captain::StandardGuardrails
 
   self.table_name = 'captain_assistants'
 

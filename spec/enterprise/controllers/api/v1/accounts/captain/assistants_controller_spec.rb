@@ -105,7 +105,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::Assistants', type: :request do
 
         expect(json_response[:name]).to eq('New Assistant')
         expect(json_response[:response_guidelines]).to eq(['Be helpful', 'Be concise'])
-        expect(json_response[:guardrails]).to eq(['No harmful content', 'Stay on topic'])
+        expect(json_response[:guardrails]).to eq(Captain::StandardGuardrails::LIST + ['No harmful content', 'Stay on topic'])
         expect(json_response[:config][:product_name]).to eq('Chatwoot')
         expect(json_response[:config][:feature_citation]).to be(true)
         expect(response).to have_http_status(:success)

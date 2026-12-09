@@ -6,6 +6,22 @@ RSpec.describe Captain::Assistant, type: :model do
   let(:contact) { create(:contact, account: account, additional_attributes: { 'country_code' => 'US' }) }
   let(:conversation) { create(:conversation, account: account, contact: contact) }
 
+  describe 'standard guardrails' do
+    it 'starts every new assistant with the standard guardrails, keeping its own after them without repeats' do
+      own = 'No menciones la fase 2 del desarrollo.'
+      created = create(:captain_assistant, account: account, guardrails: [own, Captain::StandardGuardrails::LIST.first])
+
+      expect(created.guardrails).to eq(Captain::StandardGuardrails::LIST + [own])
+      expect(Captain::StandardGuardrails::LIST.size).to eq(12)
+    end
+
+    it 'lets the guardrails be edited after creation without adding them back' do
+      assistant.update!(guardrails: ['Solo este'])
+
+      expect(assistant.reload.guardrails).to eq(['Solo este'])
+    end
+  end
+
   describe 'associations' do
     it 'keeps Captain and AgentBot conversations separate when their ids match' do
       assistant = create(:captain_assistant, id: 999_999, account: account)
