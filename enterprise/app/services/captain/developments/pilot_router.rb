@@ -3,6 +3,9 @@
 # No se crea el CaptainInbox (eso cambiaría el comportamiento de todas las conversaciones del inbox:
 # auto-resolución, FAQs al resolver, etc.); solo se desvían las conversaciones piloto.
 #
+# Los teléfonos piloto son para probar al agente: los atiende a cualquier hora (sin importar la ventana
+# de respuesta del asistente) y, si la conversación ya había pasado a un asesor, el agente la retoma.
+#
 # Devuelve true si el mensaje quedó en manos de Captain (el flujo no debe procesarlo).
 class Captain::Developments::PilotRouter
   def self.route(agent_bot, message)
@@ -17,9 +20,8 @@ class Captain::Developments::PilotRouter
 
   def route
     return false unless pilot_conversation?
-    # En horario laboral el flujo pasa la conversación a los asesores; se le deja hacerlo.
-    return false unless assistant.available_now?(@conversation)
 
+    retake_conversation unless @conversation.pending?
     Rails.logger.info("[Captain::Developments::PilotRouter] conv ##{@conversation.id} → asistente #{assistant.id}")
     Captain::Conversation::ResponseSchedulerService.new(message: @message, assistant: assistant).perform
     true
@@ -37,15 +39,19 @@ class Captain::Developments::PilotRouter
 
   def pilot_conversation?
     pilot_development? && development.pilot_contact?(@conversation.contact) &&
-      @conversation.account.feature_enabled?('captain_integration') && @conversation.pending? && !human_replied?
+      @conversation.account.feature_enabled?('captain_integration')
   end
 
   def pilot_development?
     development.present? && development.active? && development.assistant.present?
   end
 
-  # Si un asesor ya contestó en la conversación, el bot no se mete.
-  def human_replied?
-    @conversation.messages.outgoing.exists?(private: false, sender_type: 'User')
+  # La conversación piloto estaba con un asesor (handoff) o cerrada: el agente la vuelve a tomar.
+  def retake_conversation
+    @conversation.update!(status: :pending, assignee: nil)
+    @conversation.messages.create!(
+      message_type: :outgoing, private: true, account_id: @conversation.account_id, inbox_id: @conversation.inbox_id,
+      sender: assistant, content: '🤖 Número piloto: el agente retoma la conversación.'
+    )
   end
 end
