@@ -8,6 +8,12 @@ module Enterprise::Inbox
     super - overloaded_agent_ids
   end
 
+  # El desarrollo lo dice primero la ficha de Captain ligada al inbox; sin ficha, el bot de flujos (core).
+  # Así el inbox conserva su desarrollo para Zoho, plantillas y reportes aunque el bot ya no esté ligado.
+  def development_key
+    captain_development&.development_key.presence || super
+  end
+
   def active_bot?
     super || captain_active?
   end

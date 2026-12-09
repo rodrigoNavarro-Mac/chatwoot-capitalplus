@@ -155,9 +155,10 @@ class Crm::Zoho::SendInitialTemplateService
   end
 
   def find_inbox!
+    # Por development_key (ficha de Captain o bot de flujos): el inbox ya no necesita tener un bot ligado.
     inbox = @account.inboxes
                     .where(channel_type: 'Channel::Whatsapp')
-                    .joins(agent_bot_inbox: :agent_bot)
+                    .order(:id)
                     .find { |i| i.development_key == @desarrollo }
     raise 'inbox_not_found' unless inbox
 

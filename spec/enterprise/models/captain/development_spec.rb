@@ -19,8 +19,39 @@ RSpec.describe Captain::Development do
     end
 
     it 'falls back to the bot name' do
+      development.update!(development_key: nil)
       agent_bot.update!(bot_config: {}, name: 'Bot 777')
       expect(development.reload.name).to eq('Bot 777')
+    end
+
+    it 'prefers the development key of the sheet' do
+      development.update!(development_key: 'Fuego Cancún')
+      expect(development.reload.name).to eq('Fuego Cancún')
+    end
+  end
+
+  describe 'inbox and development key' do
+    let(:inbox) { create(:inbox, account: account) }
+
+    it 'takes the development key and the inbox from the flow bot when created' do
+      create(:agent_bot_inbox, agent_bot: agent_bot, inbox: inbox)
+
+      expect(development).to have_attributes(development_key: 'Fuego', inbox_id: inbox.id)
+    end
+
+    it 'keeps the inbox development key after the flow bot is removed from the inbox' do
+      bot_inbox = create(:agent_bot_inbox, agent_bot: agent_bot, inbox: inbox)
+      development
+      bot_inbox.destroy!
+
+      expect(inbox.reload.agent_bot).to be_nil
+      expect(inbox.development_key).to eq('Fuego')
+      expect(described_class.for_inbox(inbox)).to eq(development)
+    end
+
+    it 'rejects an inbox from another account' do
+      development.inbox = create(:inbox)
+      expect(development).not_to be_valid
     end
   end
 

@@ -1,5 +1,8 @@
 json.id development.id
 json.name development.name
+json.development_key development.development_key
+json.inbox_id development.inbox_id
+json.inbox_name development.inbox&.name
 json.agent_bot_id development.agent_bot_id
 json.agent_bot_name development.agent_bot&.name
 json.assistant_id development.assistant_id

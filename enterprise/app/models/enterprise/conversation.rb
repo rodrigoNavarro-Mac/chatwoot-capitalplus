@@ -74,7 +74,7 @@ module Enterprise::Conversation
   def assign_development_handoff_agent
     return if assignee_id.present?
 
-    assignee = inbox.agent_bot&.captain_development&.handoff_assignee
+    assignee = Captain::Development.for_inbox(inbox)&.handoff_assignee
     update!(assignee: assignee) if assignee
   rescue StandardError => e
     ChatwootExceptionTracker.new(e, account: account).capture_exception
