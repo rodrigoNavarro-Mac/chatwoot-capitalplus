@@ -13,6 +13,8 @@ json.bot_variables development.bot_variables
 json.extra_details development.extra_details
 json.notes development.notes
 json.pilot_phone_numbers development.pilot_phone_numbers
+json.agent_materials development.agent_materials
+json.available_materials development.available_materials
 go_live = Captain::Developments::GoLiveService.new(development)
 json.live go_live.live?
 json.inbox_names go_live.inboxes.map(&:name)

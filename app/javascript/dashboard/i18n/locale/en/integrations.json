@@ -2246,7 +2246,14 @@
         "TIMEOUT_INVALID": "Between 5 minutes and 72 hours",
         "HANDOFF_ASSIGNEE": "Assign handoffs to",
         "HANDOFF_ASSIGNEE_PLACEHOLDER": "Nobody (inbox auto-assignment)",
-        "HANDOFF_ASSIGNEE_HELP": "When the agent hands off and auto-assignment finds nobody online, the conversation is assigned to this person."
+        "HANDOFF_ASSIGNEE_HELP": "When the agent hands off and auto-assignment finds nobody online, the conversation is assigned to this person.",
+        "MATERIALS": "Material the agent can send",
+        "ADD_MATERIAL": "Add material",
+        "MATERIALS_HELP": "The agent sends the file of the chosen template as a regular WhatsApp file (no template cost). Only what you add here.",
+        "MATERIALS_EMPTY": "The inbox has no templates with a file. Add the file in Settings → Inboxes → Configuration.",
+        "MATERIAL_LABEL": "Name",
+        "MATERIAL_LABEL_PLACEHOLDER": "Brochure",
+        "MATERIAL_TEMPLATE": "Template file"
       },
       "API": {
         "SAVE_SUCCESS": "Saved. The agent will learn the changes in about 1 minute.",
