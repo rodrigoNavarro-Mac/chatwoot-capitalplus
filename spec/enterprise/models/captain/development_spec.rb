@@ -30,6 +30,36 @@ RSpec.describe Captain::Development do
     end
   end
 
+  describe 'agent materials' do
+    let(:inbox) { create(:inbox, account: account) }
+    let(:development) { create(:captain_development, account: account, agent_bot: agent_bot, inbox: inbox) }
+
+    before do
+      create(:whatsapp_template_inbox_assignment, account: account, inbox: inbox, template_name: 'wa_segundo_intento',
+                                                  media_url: 'https://files.example.com/brochure.pdf')
+      create(:whatsapp_template_inbox_assignment, account: account, inbox: inbox, template_name: 'sin_archivo', media_url: nil)
+    end
+
+    it 'offers only the inbox templates that have a file' do
+      expect(development.available_materials.pluck(:template_name)).to eq(['wa_segundo_intento'])
+    end
+
+    it 'resolves the file of each authorized material' do
+      development.update!(agent_materials: [{ label: ' Brochure ', template_name: 'wa_segundo_intento' }])
+
+      expect(development.material_for('brochure')).to include(label: 'Brochure', media_url: 'https://files.example.com/brochure.pdf')
+    end
+
+    it 'rejects templates without a file and repeated names' do
+      development.agent_materials = [{ label: 'Brochure', template_name: 'sin_archivo' }]
+      expect(development).not_to be_valid
+
+      development.agent_materials = [{ label: 'Brochure', template_name: 'wa_segundo_intento' },
+                                     { label: 'brochure', template_name: 'wa_segundo_intento' }]
+      expect(development).not_to be_valid
+    end
+  end
+
   describe 'inbox and development key' do
     let(:inbox) { create(:inbox, account: account) }
 

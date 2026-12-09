@@ -7,6 +7,7 @@
 # las FAQs que consulta con `faq_lookup`.
 class Captain::Development < ApplicationRecord
   self.table_name = 'captain_developments'
+  include Concerns::CaptainDevelopmentMaterials
 
   MAX_KNOWLEDGE_LENGTH = Concerns::CaptainMarkdownDocumentable::MARKDOWN_MAX_LENGTH
 
@@ -62,8 +63,7 @@ class Captain::Development < ApplicationRecord
   validates :agent_bot_id, uniqueness: true
   validates :inbox_id, uniqueness: true, allow_nil: true
   validate :inbox_belongs_to_account
-  validate :agent_bot_belongs_to_account
-  validate :assistant_belongs_to_account
+  validate :agent_bot_belongs_to_account, :assistant_belongs_to_account
   validate :extra_details_shape
   validate :knowledge_within_limit
   validate :pilot_phone_numbers_format

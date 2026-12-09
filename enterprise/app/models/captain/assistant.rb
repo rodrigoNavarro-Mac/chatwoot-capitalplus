@@ -207,8 +207,7 @@ class Captain::Assistant < ApplicationRecord # rubocop:disable Metrics/ClassLeng
   def sales_agent_tools
     return [] unless sales_assistant?
 
-    tool_ids = %w[save_lead_info register_opt_out]
-    tool_ids << 'ask_team' if Captain::Development.team_questions_available_for?(self)
+    tool_ids = %w[save_lead_info register_opt_out] + Captain::Development.optional_sales_tool_ids(self)
     tool_ids.map { |tool_id| self.class.resolve_tool_class(tool_id).new(self) }
   end
 

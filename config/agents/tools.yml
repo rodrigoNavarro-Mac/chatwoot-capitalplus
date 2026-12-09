@@ -45,6 +45,11 @@
   description: 'Save lead qualification data (name, purchase reason, timeframe, appointment preference)'
   icon: 'person'
 
+- id: send_material
+  title: 'Send Material'
+  description: 'Send the development sales material (brochure, master plan...) as a file'
+  icon: 'document'
+
 - id: register_opt_out
   title: 'Register Opt-out'
   description: 'Mark the lead as not interested, exclude it from campaigns and close the conversation'

@@ -71,7 +71,23 @@ const form = reactive({
   // En la UI en horas; el backend guarda minutos.
   timeoutHours: (props.development.team_question_timeout_minutes || 240) / 60,
   handoffAssigneeId: props.development.handoff_assignee_id || '',
+  materials: (props.development.agent_materials || []).map(material => ({
+    label: material.label || '',
+    templateName: material.template_name || '',
+  })),
 });
+
+// Plantillas del inbox con archivo (Ajustes > Inbox > Configuración); se guardan al guardar el inbox.
+const materialOptions = computed(() =>
+  (props.development.available_materials || []).map(material => ({
+    value: material.template_name,
+    label: material.media_name
+      ? `${material.template_name} · ${material.media_name}`
+      : material.template_name,
+  }))
+);
+const addMaterial = () => form.materials.push({ label: '', templateName: '' });
+const removeMaterial = index => form.materials.splice(index, 1);
 
 const timeoutMinutes = computed(() =>
   Math.round(Number(form.timeoutHours || 0) * 60)
@@ -157,6 +173,12 @@ const save = () => {
     team_questions_enabled: form.teamQuestionsEnabled,
     team_question_timeout_minutes: timeoutMinutes.value,
     handoff_assignee_id: form.handoffAssigneeId || null,
+    agent_materials: form.materials
+      .filter(({ label, templateName }) => label.trim() && templateName)
+      .map(({ label, templateName }) => ({
+        label: label.trim(),
+        template_name: templateName,
+      })),
   });
 };
 </script>
@@ -269,6 +291,59 @@ const save = () => {
         auto-height
         min-height="6rem"
       />
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-medium text-n-slate-12">
+          {{ t('CAPTAIN.DEVELOPMENTS.FORM.MATERIALS') }}
+        </h3>
+        <Button
+          :label="t('CAPTAIN.DEVELOPMENTS.FORM.ADD_MATERIAL')"
+          icon="i-lucide-plus"
+          xs
+          ghost
+          slate
+          :disabled="!materialOptions.length"
+          @click="addMaterial"
+        />
+      </div>
+      <p class="text-xs text-n-slate-11">
+        {{
+          materialOptions.length
+            ? t('CAPTAIN.DEVELOPMENTS.FORM.MATERIALS_HELP')
+            : t('CAPTAIN.DEVELOPMENTS.FORM.MATERIALS_EMPTY')
+        }}
+      </p>
+      <div
+        v-for="(material, index) in form.materials"
+        :key="index"
+        class="grid grid-cols-[10rem_1fr_auto] items-end gap-2"
+      >
+        <Input
+          v-model="material.label"
+          :label="t('CAPTAIN.DEVELOPMENTS.FORM.MATERIAL_LABEL')"
+          :placeholder="
+            t('CAPTAIN.DEVELOPMENTS.FORM.MATERIAL_LABEL_PLACEHOLDER')
+          "
+        />
+        <div class="flex flex-col gap-1">
+          <span class="text-sm text-n-slate-12">
+            {{ t('CAPTAIN.DEVELOPMENTS.FORM.MATERIAL_TEMPLATE') }}
+          </span>
+          <ComboBox
+            v-model="material.templateName"
+            :options="materialOptions"
+          />
+        </div>
+        <Button
+          icon="i-lucide-trash-2"
+          xs
+          ghost
+          ruby
+          @click="removeMaterial(index)"
+        />
+      </div>
     </section>
 
     <section class="flex flex-col gap-2">

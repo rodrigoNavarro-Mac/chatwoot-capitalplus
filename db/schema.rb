@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_09_100000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_09_110000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -703,6 +703,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_09_100000) do
     t.bigint "handoff_assignee_id"
     t.bigint "inbox_id"
     t.string "development_key"
+    t.jsonb "agent_materials", default: [], null: false
     t.index ["account_id"], name: "index_captain_developments_on_account_id"
     t.index ["agent_bot_id"], name: "index_captain_developments_on_agent_bot_id", unique: true
     t.index ["assistant_id"], name: "index_captain_developments_on_assistant_id"
