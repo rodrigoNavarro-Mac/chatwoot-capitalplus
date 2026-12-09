@@ -35,6 +35,15 @@ RSpec.describe Captain::Developments::PilotRouter do
     expect(Captain::Conversation::ResponseBuilderJob).to have_been_enqueued.with(message.conversation, assistant, message.id)
   end
 
+  it 'starts the history once and keeps it while the agent handles the conversation' do
+    first = incoming_message(pilot_contact)
+    described_class.route(agent_bot, first)
+    second = create(:message, conversation: first.conversation, account: account, inbox: inbox, message_type: :incoming, sender: pilot_contact)
+    described_class.route(agent_bot, second)
+
+    expect(first.conversation.reload.additional_attributes['captain_history_start_message_id']).to eq(first.id)
+  end
+
   it 'leaves everyone else to the flow bot' do
     expect(described_class.route(agent_bot, incoming_message(other_contact))).to be(false)
     expect(Captain::Conversation::ResponseBuilderJob).not_to have_been_enqueued
@@ -55,6 +64,7 @@ RSpec.describe Captain::Developments::PilotRouter do
     expect(described_class.route(agent_bot, message)).to be(true)
     expect(message.conversation.reload).to have_attributes(status: 'pending', assignee_id: nil)
     expect(message.conversation.messages.where(private: true).last.content).to include('el agente retoma')
+    expect(message.conversation.additional_attributes['captain_history_start_message_id']).to eq(message.id)
     expect(Captain::Conversation::ResponseBuilderJob).to have_been_enqueued.with(message.conversation, assistant, message.id)
   end
 

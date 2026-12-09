@@ -24,6 +24,14 @@ RSpec.describe Captain::Conversation::MessageHistoryBuilderService do
                           ])
   end
 
+  it 'starts the history at the configured message' do
+    create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :outgoing, content: '3️⃣ Hablar con un asesor')
+    start = create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming, content: 'Hola')
+    conversation.update!(additional_attributes: { described_class::HISTORY_START_KEY => start.id })
+
+    expect(described_class.new(conversation: conversation).perform).to eq([{ content: 'Hola', role: 'user' }])
+  end
+
   it 'keeps the images the customer sends' do
     message_with_image(:incoming, 'Este es el lote')
 

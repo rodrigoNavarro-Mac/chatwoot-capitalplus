@@ -1,5 +1,7 @@
 class Captain::Conversation::MessageHistoryBuilderService
   RESOLUTION_MARKER = '<conversation_boundary status="resolved" />'.freeze
+  # additional_attributes de la conversación: id del primer mensaje que ve el agente (ver PilotRouter).
+  HISTORY_START_KEY = 'captain_history_start_message_id'.freeze
 
   pattr_initialize [:conversation!]
 
@@ -16,10 +18,12 @@ class Captain::Conversation::MessageHistoryBuilderService
   private
 
   def conversation_messages_for_context
-    conversation.messages
-                .where(private: false, message_type: [:incoming, :outgoing, :activity])
-                .not_forwarded
-                .reorder(created_at: :asc, id: :asc)
+    scope = conversation.messages
+                        .where(private: false, message_type: [:incoming, :outgoing, :activity])
+                        .not_forwarded
+                        .reorder(created_at: :asc, id: :asc)
+    start_id = conversation.additional_attributes.to_h[HISTORY_START_KEY]
+    start_id.present? ? scope.where('messages.id >= ?', start_id.to_i) : scope
   end
 
   def message_hash_for_context(message)
