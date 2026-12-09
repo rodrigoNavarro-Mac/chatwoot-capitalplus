@@ -29,6 +29,23 @@ RSpec.describe Captain::Copilot::TurnService do
     expect(names).not_to include('search_conversation')
   end
 
+  it 'lists the inboxes the agent can see, so a named inbox is filtered by its id' do
+    fuego = create(:inbox, account: account, name: 'Fuego')
+    amura = create(:inbox, account: account, name: 'Amura')
+    agent = create(:user, account: account, role: :agent)
+    create(:inbox_member, user: agent, inbox: fuego)
+    agent_thread = create(:captain_copilot_thread, account: account, user: agent)
+    agent_message = create(:captain_copilot_message, account: account, copilot_thread: agent_thread)
+    agent_run = CopilotRun::Turn.create!(account: account, user: agent, copilot_thread: agent_thread, copilot_message: agent_message)
+
+    admin_context = service.instance_variable_get(:@messages).second[:content]
+    agent_context = described_class.new(agent_run, agent_run.claim).instance_variable_get(:@messages).second[:content]
+
+    expect(admin_context).to include("#{fuego.id}: Fuego", "#{amura.id}: Amura")
+    expect(agent_context).to include("#{fuego.id}: Fuego")
+    expect(agent_context).not_to include('Amura')
+  end
+
   it 'sends account problems to Chatwoot support only on Cloud, and to the installation administrator when self-hosted' do
     allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(true)
     cloud = described_class.new(run, run.claim).instance_variable_get(:@messages).first[:content]

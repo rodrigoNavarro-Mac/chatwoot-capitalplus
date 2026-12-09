@@ -22,7 +22,24 @@ module Captain::Copilot::TurnPrompt
 
   def account_message
     { role: 'system', content: "Account ID #{@account.id}. Answer in the language of the agent's latest message. Only when that message " \
-                               "has no clear language, answer in #{@account.locale_english_name}." }
+                               "has no clear language, answer in #{@account.locale_english_name}.#{inboxes_context}" }
+  end
+
+  # Sin esto el modelo a veces filtraba por inbox_id null en vez de buscar la entrada que el agente nombró
+  # ("la entrada Fuego") y respondía que no había conversaciones.
+  def inboxes_context
+    inboxes = visible_inboxes.order(:id).pluck(:id, :name)
+    return '' if inboxes.empty?
+
+    "\nInboxes (entradas) the agent can see, as id: name. When the agent names an inbox, filter by its inbox_id; " \
+      "inbox_id null means conversations without an inbox:\n#{inboxes.map { |id, name| "#{id}: #{name}" }.join("\n")}"
+  end
+
+  def visible_inboxes
+    account_user = @account.account_users.find_by(user_id: @user.id)
+    return @account.inboxes if account_user&.administrator?
+
+    @account.inboxes.where(id: @user.inbox_members.select(:inbox_id))
   end
 
   def viewed_conversation_message
