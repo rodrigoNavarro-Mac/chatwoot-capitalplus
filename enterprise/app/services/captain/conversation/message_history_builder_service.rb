@@ -57,6 +57,18 @@ class Captain::Conversation::MessageHistoryBuilderService
       end
     end
 
-    Captain::OpenAiMessageBuilderService.new(message: message).generate_content
+    content = Captain::OpenAiMessageBuilderService.new(message: message).generate_content
+    message.incoming? ? content : without_images(content)
+  end
+
+  # Las imágenes que mandamos nosotros (bot de flujos, asesores, campañas) no se le pasan al modelo: no le
+  # dicen nada del cliente, cuestan tokens en cada turno y, si su liga externa ya no existe (404), la
+  # descarga tumba la respuesta completa y la conversación termina en handoff por falla. Se dejan como texto.
+  def without_images(content)
+    return content unless content.is_a?(Array)
+
+    texts = content.select { |part| part[:type] == 'text' }.pluck(:text)
+    texts << '[Se envió una imagen]' if content.any? { |part| part[:type] == 'image_url' }
+    texts.join(' ').presence
   end
 end
