@@ -40,19 +40,22 @@ RSpec.describe Captain::Developments::PilotRouter do
     expect(Captain::Conversation::ResponseBuilderJob).not_to have_been_enqueued
   end
 
-  it 'leaves the conversation to the flow when the assistant window is closed (business hours)' do
+  it 'answers pilot contacts even when the assistant window is closed (business hours)' do
     allow_any_instance_of(Captain::Assistant).to receive(:available_now?).and_return(false) # rubocop:disable RSpec/AnyInstance
 
-    expect(described_class.route(agent_bot, incoming_message(pilot_contact))).to be(false)
+    expect(described_class.route(agent_bot, incoming_message(pilot_contact))).to be(true)
   end
 
-  it 'does not answer open conversations or ones a human already replied to' do
-    expect(described_class.route(agent_bot, incoming_message(pilot_contact, status: :open))).to be(false)
-
-    message = incoming_message(pilot_contact)
+  it 'takes back a pilot conversation that was handed off to an advisor' do
+    message = incoming_message(pilot_contact, status: :open)
     agent = create(:user, account: account)
+    message.conversation.update!(assignee: agent)
     create(:message, conversation: message.conversation, account: account, inbox: inbox, message_type: :outgoing, sender: agent)
-    expect(described_class.route(agent_bot, message)).to be(false)
+
+    expect(described_class.route(agent_bot, message)).to be(true)
+    expect(message.conversation.reload).to have_attributes(status: 'pending', assignee_id: nil)
+    expect(message.conversation.messages.where(private: true).last.content).to include('el agente retoma')
+    expect(Captain::Conversation::ResponseBuilderJob).to have_been_enqueued.with(message.conversation, assistant, message.id)
   end
 
   it 'does nothing without the captain feature, an assistant or when the sheet is inactive' do
