@@ -52,11 +52,16 @@ class Captain::Development < ApplicationRecord
   belongs_to :assistant, class_name: 'Captain::Assistant', optional: true
   belongs_to :document, class_name: 'Captain::Document', optional: true
   belongs_to :handoff_assignee, class_name: 'User', optional: true
+  # El inbox de WhatsApp del desarrollo. Junto con `development_key` (el "Desarrollo" como lo conoce Zoho)
+  # es lo que usa Inbox#development_key, así ya no depende de que el bot de flujos siga ligado al inbox.
+  belongs_to :inbox, optional: true
   has_many :team_questions, class_name: 'Captain::TeamQuestion', dependent: :nullify
 
   enum :sync_status, { pending: 0, synced: 1, failed: 2 }, prefix: :sync
 
   validates :agent_bot_id, uniqueness: true
+  validates :inbox_id, uniqueness: true, allow_nil: true
+  validate :inbox_belongs_to_account
   validate :agent_bot_belongs_to_account
   validate :assistant_belongs_to_account
   validate :extra_details_shape
@@ -66,6 +71,7 @@ class Captain::Development < ApplicationRecord
   validates :team_question_timeout_minutes, inclusion: { in: TEAM_QUESTION_TIMEOUT_RANGE }
 
   before_validation :ensure_account_id
+  before_validation :default_inbox_and_key, on: :create
   after_commit :enqueue_sync, on: [:create, :update], if: :knowledge_changed?
   after_destroy_commit :destroy_document
 
@@ -74,11 +80,18 @@ class Captain::Development < ApplicationRecord
   # El desarrollo que atiende una conversación: el del bot de flujos del inbox (también cuando ese bot
   # ya quedó inactivo tras el corte a Captain) y, si no hay, el primero del asistente.
   def self.for_conversation(conversation, assistant: nil)
-    development = conversation&.inbox&.agent_bot&.captain_development
+    development = for_inbox(conversation&.inbox)
     return development if development.present?
     return if assistant.blank?
 
     where(assistant_id: assistant.id).ordered.first
+  end
+
+  # La ficha ligada al inbox y, si no hay, la de su bot de flujos (fichas anteriores a la liga directa).
+  def self.for_inbox(inbox)
+    return if inbox.blank?
+
+    inbox.captain_development || inbox.agent_bot&.captain_development
   end
 
   # Preguntar al equipo en Cliq solo si algún desarrollo del asistente lo tiene activo y Cliq está configurado.
@@ -92,7 +105,7 @@ class Captain::Development < ApplicationRecord
   end
 
   def name
-    bot_variables_raw['desarrollo'].presence || agent_bot&.name
+    development_key.presence || bot_variables_raw['desarrollo'].presence || agent_bot&.name
   end
 
   def bot_variables
@@ -164,7 +177,7 @@ class Captain::Development < ApplicationRecord
   end
 
   def knowledge_changed?
-    previous_changes.keys.intersect?(%w[id extra_details notes active assistant_id agent_bot_id])
+    previous_changes.keys.intersect?(%w[id extra_details notes active assistant_id agent_bot_id development_key])
   end
 
   def destroy_document
@@ -175,6 +188,16 @@ class Captain::Development < ApplicationRecord
     self.account_id ||= agent_bot&.account_id
     self.extra_details = extra_details.to_h.deep_stringify_keys if extra_details.respond_to?(:to_h)
     self.pilot_phone_numbers = Array(pilot_phone_numbers).map { |number| number.to_s.strip }.compact_blank.uniq
+  end
+
+  # Al crear la ficha: el desarrollo y el inbox salen del bot de flujos (lo que ya usan Zoho y los reportes).
+  def default_inbox_and_key
+    self.development_key = development_key.to_s.strip.presence || bot_variables_raw['desarrollo'].presence
+    self.inbox ||= agent_bot&.agent_bot_inboxes&.order(:id)&.first&.inbox
+  end
+
+  def inbox_belongs_to_account
+    errors.add(:inbox, :invalid) if inbox.present? && inbox.account_id != account_id
   end
 
   def agent_bot_belongs_to_account

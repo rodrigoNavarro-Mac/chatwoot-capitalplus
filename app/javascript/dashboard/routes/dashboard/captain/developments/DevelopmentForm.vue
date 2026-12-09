@@ -17,10 +17,20 @@ const emit = defineEmits(['save', 'cancel']);
 const { t } = useI18n();
 const store = useStore();
 const agents = useMapGetter('agents/getAgents');
-onMounted(() => store.dispatch('agents/get'));
+onMounted(() => {
+  store.dispatch('agents/get');
+  store.dispatch('inboxes/get');
+});
 
 const agentOptions = computed(() =>
   (agents.value || []).map(agent => ({ value: agent.id, label: agent.name }))
+);
+
+const inboxes = useMapGetter('inboxes/getInboxes');
+const inboxOptions = computed(() =>
+  (inboxes.value || [])
+    .filter(inbox => inbox.channel_type === 'Channel::Whatsapp')
+    .map(inbox => ({ value: inbox.id, label: inbox.name }))
 );
 
 // Mismo orden y etiquetas que Captain::Development::EXTRA_DETAIL_FIELDS (el backend genera el texto final).
@@ -54,6 +64,8 @@ const form = reactive({
     precio: tipologia.precio || '',
   })),
   notes: props.development.notes || '',
+  developmentKey: props.development.development_key || '',
+  inboxId: props.development.inbox_id || '',
   pilotPhones: (props.development.pilot_phone_numbers || []).join('\n'),
   teamQuestionsEnabled: Boolean(props.development.team_questions_enabled),
   // En la UI en horas; el backend guarda minutos.
@@ -137,6 +149,8 @@ const save = () => {
     .map(phone => phone.trim())
     .filter(Boolean);
   emit('save', {
+    development_key: form.developmentKey.trim() || null,
+    inbox_id: form.inboxId || null,
     extra_details: extraDetails,
     notes: form.notes,
     pilot_phone_numbers: pilotPhoneNumbers,
@@ -149,6 +163,31 @@ const save = () => {
 
 <template>
   <div class="flex flex-col gap-6 max-h-[70vh] overflow-y-auto pr-1">
+    <section class="flex flex-col gap-3">
+      <h3 class="text-sm font-medium text-n-slate-12">
+        {{ t('CAPTAIN.DEVELOPMENTS.FORM.IDENTITY') }}
+      </h3>
+      <p class="text-xs text-n-slate-11">
+        {{ t('CAPTAIN.DEVELOPMENTS.FORM.IDENTITY_HELP') }}
+      </p>
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <Input
+          v-model="form.developmentKey"
+          :label="t('CAPTAIN.DEVELOPMENTS.FORM.DEVELOPMENT_KEY')"
+        />
+        <div class="flex flex-col gap-1">
+          <label class="text-sm text-n-slate-12">
+            {{ t('CAPTAIN.DEVELOPMENTS.FORM.INBOX') }}
+          </label>
+          <ComboBox
+            v-model="form.inboxId"
+            :options="inboxOptions"
+            :placeholder="t('CAPTAIN.DEVELOPMENTS.FORM.INBOX_PLACEHOLDER')"
+          />
+        </div>
+      </div>
+    </section>
+
     <section class="flex flex-col gap-2">
       <h3 class="text-sm font-medium text-n-slate-12">
         {{ t('CAPTAIN.DEVELOPMENTS.FORM.BOT_DATA') }}

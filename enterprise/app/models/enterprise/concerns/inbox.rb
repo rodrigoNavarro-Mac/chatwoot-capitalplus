@@ -6,6 +6,7 @@ module Enterprise::Concerns::Inbox
     has_one :captain_assistant,
             through: :captain_inbox,
             class_name: 'Captain::Assistant'
+    has_one :captain_development, class_name: 'Captain::Development', dependent: nil
     has_many :inbox_capacity_limits, dependent: :destroy
     has_many :calls, dependent: :destroy_async
     has_many :conversation_outcomes, dependent: :destroy_async

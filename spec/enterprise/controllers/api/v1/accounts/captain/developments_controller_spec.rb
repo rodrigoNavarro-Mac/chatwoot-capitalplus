@@ -134,6 +134,26 @@ RSpec.describe 'Api::V1::Accounts::Captain::Developments', type: :request do
       expect(CaptainInbox.exists?(inbox: inbox)).to be(false)
     end
 
+    it 'relinks the flow bot when going back after it was removed from the inbox' do
+      Captain::Developments::GoLiveService.new(development).go_live!
+      bot_inbox.destroy!
+
+      post "#{base_url}/#{development.id}/rollback", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(inbox.reload.agent_bot_inbox).to have_attributes(agent_bot_id: agent_bot.id, status: 'active')
+      expect(CaptainInbox.exists?(inbox: inbox)).to be(false)
+    end
+
+    it 'reports a sheet released when only the sheet links the inbox' do
+      Captain::Developments::GoLiveService.new(development).go_live!
+      bot_inbox.destroy!
+
+      get "#{base_url}/#{development.id}", headers: agent.create_new_auth_token, as: :json
+
+      expect(json_response).to include(live: true, inbox_id: inbox.id, development_key: 'Amura')
+    end
+
     it 'refuses to release a sheet without assistant' do
       development.update!(assistant: nil)
 

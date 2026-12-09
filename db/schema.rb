@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_07_100000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_09_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -701,11 +701,14 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_07_100000) do
     t.boolean "team_questions_enabled", default: false, null: false
     t.integer "team_question_timeout_minutes", default: 240, null: false
     t.bigint "handoff_assignee_id"
+    t.bigint "inbox_id"
+    t.string "development_key"
     t.index ["account_id"], name: "index_captain_developments_on_account_id"
     t.index ["agent_bot_id"], name: "index_captain_developments_on_agent_bot_id", unique: true
     t.index ["assistant_id"], name: "index_captain_developments_on_assistant_id"
     t.index ["document_id"], name: "index_captain_developments_on_document_id"
     t.index ["handoff_assignee_id"], name: "index_captain_developments_on_handoff_assignee_id"
+    t.index ["inbox_id"], name: "index_captain_developments_on_inbox_id", unique: true
   end
 
   create_table "captain_documents", force: :cascade do |t|
@@ -2730,6 +2733,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_07_100000) do
   add_foreign_key "captain_developments", "agent_bots"
   add_foreign_key "captain_developments", "captain_assistants", column: "assistant_id", on_delete: :nullify
   add_foreign_key "captain_developments", "captain_documents", column: "document_id", on_delete: :nullify
+  add_foreign_key "captain_developments", "inboxes", on_delete: :nullify
   add_foreign_key "captain_developments", "users", column: "handoff_assignee_id", on_delete: :nullify
   add_foreign_key "captain_team_questions", "accounts"
   add_foreign_key "captain_team_questions", "captain_assistant_responses", column: "assistant_response_id", on_delete: :nullify
